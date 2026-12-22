@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHIFT × Beyond Restaurant — Propuesta Integral</title>
+<link rel="icon" type="image/svg+xml" href="SHIFT-ICON.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0b;
+    --panel:#111114;
+    --line:#1e1e22;
+    --line-soft:#161619;
+    --white:#f2f2f4;
+    --mute:#8a8a96;
+    --dim:#545460;
+    --gold:#c8a84b;
+    --maxw:1100px;
+  }
+  @font-face{font-family:'SHIFTBrand';src:url('fonts/shift-brand.woff2') format('woff2'),url('fonts/shift-brand.woff') format('woff');font-weight:normal;font-style:normal;font-display:swap;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--white);font-family:'Inter',system-ui,sans-serif;font-weight:400;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;cursor:none;}
+  a,button{cursor:none;}
+  @media(hover:none){body{cursor:auto;}a,button{cursor:auto;}}
+  ::selection{background:#fff;color:#000}
+
+  /* Canvas background */
+  #bg-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+  /* Custom cursor */
+  #cur-dot,#cur-ring{position:fixed;pointer-events:none;z-index:9998;border-radius:50%;transition:opacity .3s;opacity:0;}
+  #cur-dot{width:5px;height:5px;background:#fff;transform:translate(-50%,-50%);}
+  #cur-ring{width:36px;height:36px;border:1px solid rgba(255,255,255,.35);transform:translate(-50%,-50%);transition:width .2s,height .2s,border-color .2s;}
+  @media(hover:none){#cur-dot,#cur-ring{display:none;}}
+
+  /* Expired overlay */
+  #expired-overlay{display:none;position:fixed;inset:0;z-index:9997;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;}
+
+  /* NAV */
+  nav{position:fixed;top:0;left:0;width:100%;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:20px 48px;border-bottom:1px solid var(--line);background:rgba(10,10,11,.88);backdrop-filter:blur(20px);}
+  .nav-logo{display:flex;align-items:center;gap:12px;text-decoration:none;}
+  .nav-logo img{height:28px;filter:brightness(0) invert(1);}
+  .nav-logo span{font-family:'SHIFTBrand',sans-serif;font-size:20px;line-height:1;color:var(--white);letter-spacing:0.5em;}
+  nav a.back{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);text-decoration:none;}
+  nav a.back:hover{color:var(--white);}
+  @media(max-width:600px){nav{padding:16px 24px;}}
+
+  /* HERO */
+  .hero{position:relative;height:100svh;min-height:640px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;z-index:1;}
+  .hero-bg{position:absolute;inset:0;z-index:0;}
+  .hero-bg img{width:100%;height:100%;object-fit:cover;object-position:center;filter:brightness(.45) saturate(.8);}
+  .hero-overlay{position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(10,10,11,1) 0%,rgba(10,10,11,.6) 40%,rgba(10,10,11,.2) 100%);}
+  .hero-content{position:relative;z-index:2;padding:clamp(32px,6vw,80px);padding-bottom:clamp(48px,8vh,96px);}
+  .eyebrow{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);margin-bottom:20px;}
+  .hero-client{font-family:'Inter',sans-serif;font-size:clamp(13px,1.4vw,16px);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;}
+  .hero-title{font-family:'Sora',sans-serif;font-weight:800;font-size:clamp(48px,10vw,130px);line-height:.92;letter-spacing:-.03em;max-width:14ch;}
+  .hero-sub{margin-top:24px;font-size:clamp(15px,1.8vw,19px);color:var(--mute);max-width:52ch;line-height:1.6;}
+  .hero-meta{margin-top:48px;display:flex;gap:48px;flex-wrap:wrap;}
+  .hero-meta-item .label{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin-bottom:6px;}
+  .hero-meta-item .value{font-family:'Sora',sans-serif;font-size:15px;font-weight:600;color:var(--white);}
+  .scroll-cue{position:absolute;bottom:28px;right:48px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);}
+  .scroll-cue i{width:1px;height:32px;background:linear-gradient(var(--dim),transparent);animation:drift 2s ease-in-out infinite;}
+  @keyframes drift{0%,100%{transform:scaleY(.5);opacity:.4}50%{transform:scaleY(1);opacity:1}}
+
+  /* Expiry badge in hero */
+  .expiry-badge{display:inline-flex;align-items:center;gap:8px;margin-bottom:16px;padding:6px 14px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);}
+  .expiry-badge .dot{width:6px;height:6px;border-radius:50%;background:#4caf50;box-shadow:0 0 8px #4caf50;}
+  .expiry-badge.expiring .dot{background:var(--gold);box-shadow:0 0 8px var(--gold);}
+
+  /* SECTIONS */
+  main{position:relative;z-index:1;background:var(--bg);}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 clamp(24px,5vw,64px);}
+  section{padding:clamp(80px,14vh,160px) 0;border-top:1px solid var(--line-soft);}
+  .sec-eyebrow{font-size:10.5px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--dim);}
+  .sec-lead{font-family:'Sora',sans-serif;font-weight:700;font-size:clamp(30px,5vw,56px);line-height:1.04;letter-spacing:-.02em;margin-top:.5em;max-width:20ch;}
+  .sec-para{font-size:clamp(15px,1.9vw,18px);color:var(--mute);max-width:62ch;margin-top:1.4em;line-height:1.65;}
+  .sec-para.fg{color:var(--white);}
+
+  /* IMAGE BLOCK */
+  .img-block{width:100%;aspect-ratio:16/9;overflow:hidden;margin-top:clamp(32px,5vw,64px);position:relative;}
+  .img-block img{width:100%;height:100%;object-fit:cover;filter:brightness(.8) saturate(.7);}
+  .img-block .img-caption{position:absolute;bottom:16px;right:20px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.3);}
+  .img-duo{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:clamp(32px,5vw,64px);}
+  .img-duo .img-block{margin-top:0;aspect-ratio:4/3;}
+  @media(max-width:640px){.img-duo{grid-template-columns:1fr;}}
+
+  /* DLIST */
+  .dlist{list-style:none;margin-top:2em;display:grid;gap:1.1em;max-width:64ch;}
+  .dlist li{display:grid;grid-template-columns:28px 1fr;font-size:clamp(15px,1.9vw,17.5px);line-height:1.5;}
+  .dlist li::before{content:"—";color:var(--dim);}
+  .dlist li b{font-weight:600;color:var(--white);}
+  .dlist li span{color:var(--mute);font-size:.9em;display:block;margin-top:.3em;}
+
+  /* TWO COL */
+  .two-col{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(32px,5vw,72px);align-items:start;margin-top:2em;}
+  @media(max-width:760px){.two-col{grid-template-columns:1fr;}}
+
+  /* CARD */
+  .card{border:1px solid var(--line);background:var(--panel);padding:clamp(24px,3vw,36px);}
+  .card .row{padding:16px 0;border-top:1px solid var(--line-soft);}
+  .card .row:first-child{padding-top:0;border-top:none;}
+  .card .k{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);font-weight:600;}
+  .card .v{margin-top:.6em;font-size:15px;color:var(--white);line-height:1.5;}
+
+  /* PRICING TABLE */
+  .price-table{width:100%;border-collapse:collapse;margin-top:2.5em;}
+  .price-table thead tr{border-bottom:1px solid var(--line);}
+  .price-table th{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);padding:0 0 14px;text-align:left;}
+  .price-table th:last-child{text-align:right;}
+  .price-table tbody tr{border-bottom:1px solid var(--line-soft);}
+  .price-table tbody tr:last-child{border-bottom:none;}
+  .price-table td{padding:22px 0;vertical-align:top;}
+  .price-table td:last-child{text-align:right;font-family:'Sora',sans-serif;font-weight:700;font-size:18px;color:var(--white);white-space:nowrap;}
+  .price-table .service-name{font-family:'Sora',sans-serif;font-weight:600;font-size:16px;color:var(--white);margin-bottom:4px;}
+  .price-table .service-desc{font-size:13px;color:var(--mute);}
+  .price-table tfoot tr{border-top:1px solid var(--white);}
+  .price-table tfoot td{padding-top:24px;font-family:'Sora',sans-serif;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);}
+  .price-table tfoot td:last-child{font-size:clamp(28px,4vw,42px);letter-spacing:-.02em;text-transform:none;color:var(--white);}
+
+  /* BIG PRICE */
+  .big-price{font-family:'Sora',sans-serif;font-weight:800;font-size:clamp(64px,14vw,160px);letter-spacing:-.04em;line-height:.9;margin-top:.2em;}
+  .big-price small{font-family:'Inter';font-weight:400;font-size:clamp(18px,3vw,28px);color:var(--mute);letter-spacing:0;}
+
+  /* STEPS */
+  .steps{margin-top:2.4em;display:grid;gap:0;}
+  .step{display:grid;grid-template-columns:48px 1fr;gap:0 24px;padding:24px 0;border-top:1px solid var(--line-soft);}
+  .step:first-child{border-top:none;padding-top:0;}
+  .step-num{font-family:'Sora',sans-serif;font-size:clamp(32px,5vw,48px);font-weight:800;line-height:1;color:var(--line);letter-spacing:-.04em;padding-top:2px;}
+  .step-body .step-title{font-family:'Sora',sans-serif;font-weight:700;font-size:clamp(17px,2.2vw,22px);margin-bottom:8px;}
+  .step-body .step-desc{font-size:clamp(14px,1.6vw,16px);color:var(--mute);line-height:1.6;}
+
+  /* NOTE */
+  .note{font-size:14px;color:var(--mute);margin-top:1.8em;max-width:62ch;line-height:1.65;}
+  .note.it{font-style:italic;color:var(--white);}
+  .hl{margin-top:2em;padding-top:1.6em;border-top:1px solid var(--line);font-size:clamp(15px,2vw,18px);max-width:64ch;line-height:1.55;}
+  .hl b{font-weight:600;}
+  .hl .m{color:var(--mute);}
+
+  /* TERMS */
+  .terms-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:2.4em;background:var(--line);}
+  @media(max-width:640px){.terms-grid{grid-template-columns:1fr;}}
+  .term-item{background:var(--panel);padding:28px 32px;}
+  .term-item .t-label{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin-bottom:10px;}
+  .term-item .t-val{font-size:clamp(15px,1.8vw,17px);color:var(--white);line-height:1.55;}
+  .term-item .t-val b{font-family:'Sora',sans-serif;font-weight:700;}
+
+  /* CTA */
+  .cta-lead{font-family:'Sora',sans-serif;font-weight:700;font-size:clamp(28px,5vw,56px);line-height:1.04;letter-spacing:-.02em;max-width:20ch;margin-top:.5em;}
+  .btn{display:inline-flex;align-items:center;gap:16px;margin-top:2.4em;padding:18px 36px;border:1px solid var(--white);color:var(--white);text-decoration:none;font-family:'Sora',sans-serif;font-weight:600;font-size:15px;letter-spacing:.04em;transition:background .25s,color .25s,transform .2s;}
+  .btn:hover{background:var(--white);color:#000;transform:translateY(-2px);}
+  .btn .arr{transition:transform .25s;}
+  .btn:hover .arr{transform:translateX(5px);}
+  .contact-block{margin-top:2.8em;font-size:13px;color:var(--mute);letter-spacing:.04em;line-height:1.9;}
+  .contact-block b{color:var(--white);font-weight:600;}
+
+  /* QR / FORMS SECTION */
+  .qr-wrap{display:flex;flex-direction:column;align-items:center;gap:clamp(32px,5vw,56px);text-align:center;}
+  .qr-card{display:inline-flex;flex-direction:column;align-items:center;gap:22px;border:1px solid var(--line);background:var(--panel);padding:clamp(28px,4vw,44px);}
+  .qr-card img{display:block;width:clamp(140px,18vw,180px);height:auto;padding:14px;background:#fff;}
+  .qr-label{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);}
+  .qr-lead{font-family:'Sora',sans-serif;font-weight:700;font-size:clamp(28px,4.5vw,52px);line-height:1.04;letter-spacing:-.02em;max-width:22ch;margin-top:.4em;}
+
+  /* FOOTER */
+  footer{border-top:1px solid var(--line-soft);padding:48px 0;position:relative;z-index:1;}
+  footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;}
+  .fmark{display:inline-flex;align-items:center;gap:10px;text-decoration:none;}
+  .fmark img{height:22px;filter:brightness(0) invert(1);opacity:.5;}
+  .fmark span{font-family:'SHIFTBrand',sans-serif;font-size:18px;color:var(--mute);letter-spacing:0.5em;}
+  footer small{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);}
+
+  /* REVEAL */
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .95s cubic-bezier(.22,1,.36,1),transform .95s cubic-bezier(.22,1,.36,1);}
+  .reveal.in{opacity:1;transform:none;}
+  @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none;}.scroll-cue i{animation:none;}}
+
+/* Print / PDF export — added so saved PDFs are readable (light theme, all content revealed) */
+@media print{
+  nav,#bg-canvas,#cur-dot,#cur-ring,#scroll-bar,#expired-overlay,.scroll-cue{display:none!important}
+  :root{--bg:#fff;--white:#111;--mute:#555;--dim:#777;--dim-solid:#777;--line:#ddd;--line-soft:#eee;--panel:#f5f5f5;--tile:#f5f5f5}
+  body{background:#fff!important;color:#111!important;cursor:auto}
+  .reveal{opacity:1!important;transform:none!important;transition:none!important}
+  .hero{height:auto!important;min-height:0!important}
+  .hero-bg,.hero-overlay{display:none!important}
+  section{break-inside:avoid-page;border-color:#e0e0e0!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Canvas background -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Custom cursor -->
+<div id="cur-dot"></div>
+<div id="cur-ring"></div>
+
+<!-- Expired overlay -->
+<div id="expired-overlay">
+  <img src="SHIFT-ICON.svg" alt="" style="height:44px;filter:brightness(0) invert(1);opacity:.3;margin-bottom:28px;"/>
+  <div style="font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--dim);margin-bottom:20px;">Propuesta Vencida</div>
+  <h2 style="font-family:'Sora',sans-serif;font-weight:700;font-size:clamp(28px,5vw,48px);line-height:1.04;letter-spacing:-.02em;margin-bottom:20px;">Esta propuesta ya no está activa.</h2>
+  <p style="font-size:clamp(14px,1.6vw,17px);color:var(--mute);max-width:38ch;line-height:1.65;">Esta propuesta expiró el <strong id="expiry-date-label" style="color:var(--white);"></strong>. Contacta a SHIFT para una propuesta actualizada.</p>
+  <a href="mailto:Produccion@5hift.com.mx?subject=Beyond%20Restaurant%20%E2%80%94%20Nueva%20Propuesta" style="display:inline-flex;align-items:center;gap:14px;margin-top:40px;padding:18px 36px;border:1px solid var(--white);color:var(--white);text-decoration:none;font-family:'Sora',sans-serif;font-weight:600;font-size:14px;letter-spacing:.04em;transition:background .25s,color .25s;" onmouseenter="this.style.background='#fff';this.style.color='#000'" onmouseleave="this.style.background='transparent';this.style.color='#fff'">
+    Contactar SHIFT →
+  </a>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="SHIFT_proposals_hub.html" class="nav-logo">
+    <img src="SHIFT-ICON.svg" alt=""/>
+    <span>SHIFT</span>
+  </a>
+  <a href="SHIFT_proposals_hub.html" class="back">← Portal del Cliente</a>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-bg">
+    <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1920&q=85&fit=crop" alt="Beyond Restaurant"/>
+  </div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="expiry-badge" id="expiry-badge">
+      <span class="dot"></span>
+      <span id="expiry-badge-text">Propuesta activa</span>
+    </div>
+    <div class="hero-client">Alex Padilla · Beyond Restaurant</div>
+    <h1 class="hero-title">Propuesta Integral de Servicios</h1>
+    <p class="hero-sub">Un portal sensorial en Houston donde la tecnología y la gastronomía se fusionan.</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item"><div class="label">Fecha</div><div class="value">Junio 2026</div></div>
+      <div class="hero-meta-item"><div class="label">Inversión Total</div><div class="value">$8,450 USD</div></div>
+      <div class="hero-meta-item"><div class="label">Fase</div><div class="value">Diseño e Identidad</div></div>
+      <div class="hero-meta-item"><div class="label">Ciudad</div><div class="value">Houston, TX</div></div>
+    </div>
+  </div>
+  <div class="scroll-cue"><span>Scroll</span><i></i></div>
+</header>
+
+<main>
+
+  <!-- 01 — INTRODUCCIÓN -->
+  <section>
+    <div class="wrap">
+      <div class="sec-eyebrow reveal">01 — Introducción</div>
+      <h2 class="sec-lead reveal">Co-crear la esencia de Beyond Restaurant.</h2>
+      <p class="sec-para reveal">¡Es un placer saludarte, Alex! Estamos listos para trabajar juntos en transformar Beyond Restaurant en algo que rompa los límites de lo convencional. Visualizamos un espacio que funcione como un portal sensorial — donde la tecnología y la gastronomía se fusionan para cautivar a cada invitado desde el momento en que entra.</p>
+      <p class="sec-para reveal">Esta propuesta integral está diseñada para dotar al venue de una identidad visual vibrante y una atmósfera completamente inmersiva.</p>
+
+      <div class="img-block reveal" style="margin-top:clamp(40px,6vw,80px);">
+        <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1920&q=85&fit=crop" alt="Beyond Restaurant — Ambiente"/>
+        <div class="img-caption">Beyond Restaurant · Houston, TX</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 — IDENTIDAD VISUAL -->
+  <section>
+    <div class="wrap">
+      <div class="sec-eyebrow reveal">02 — Alcance Creativo · Identidad Visual</div>
+      <div class="two-col">
+        <div>
+          <h2 class="sec-lead reveal" style="max-width:16ch;">Que cada rincón cuente la misma historia.</h2>
+          <p class="sec-para reveal">Trabajaremos juntos para asegurar que la marca de Beyond brille en cada punto de contacto con el cliente. El proceso incluye:</p>
+          <ul class="dlist reveal" style="margin-top:1.6em;">
+            <li><b>Logotipo Principal</b><span>Diseño o refinamiento del logo institucional.</span></li>
+            <li><b>Paleta Cromática</b><span>Definición de colores institucionales para uso digital e impreso.</span></li>
+            <li><b>Tipografías</b><span>Selección de familias tipográficas que reflejen la personalidad del venue.</span></li>
+            <li><b>Brand Guide</b><span>Manual de lineamientos visuales básicos y aplicaciones digitales iniciales.</span></li>
+          </ul>
+          <p class="note reveal">Proceso colaborativo que incluye hasta <b style="color:var(--white);">2 rondas de ajustes</b> para cada elemento.</p>
+        </div>
+        <div class="card reveal">
+          <div class="row">
+            <div class="k">Entregable</div>
+            <div class="v">Logo, paleta, tipografía y Brand Guide completo en formatos digitales.</div>
+          </div>
+          <div class="row">
+            <div class="k">Rondas de ajuste</div>
+            <div class="v">Hasta 2 por elemento.</div>
+          </div>
+          <div class="row">
+            <div class="k">Inversión</div>
+            <div class="v" style="font-family:'Sora',sans-serif;font-weight:700;font-size:28px;letter-spacing:-.02em;">$1,200 <span style="font-family:'Inter';font-weight:400;font-size:14px;color:var(--mute);">USD</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="img-duo reveal">
+        <div class="img-block" style="margin-top:0;">
+          <img src="https://images.unsplash.com/photo-1578474846511-04ba529f0b88?w=900&q=85&fit=crop" alt="Diseño de identidad visual"/>
+          <div class="img-caption">Identidad Visual</div>
+        </div>
+        <div class="img-block" style="margin-top:0;">
+          <img src="https://images.unsplash.com/photo-1634926878768-2a5b3c42f139?w=900&q=85&fit=crop" alt="Branding y color"/>
+          <div class="img-caption">Paleta y Branding</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 — MENÚ DIGITAL Y MULTIMEDIA -->
+  <section>
+    <div class="wrap">
+      <div class="sec-eyebrow reveal">03 — Alcance Creativo · Menú Digital y Multimedia</div>
+      <h2 class="sec-lead reveal">Contenido visual que sumerge al comensal.</h2>
+      <p class="sec-para reveal">Daremos vida al espacio con piezas diseñadas específicamente para la proyección en venue — no plantillas genéricas, sino contenido hecho a medida para la atmósfera de Beyond.</p>
+
+      <div class="two-col" style="margin-top:2.4em;">
+        <ul class="dlist reveal">
+          <li><b>Menú Visual Estratégico</b><span>Diseño del menú con jerarquía visual pensada para proyección en alta resolución.</span></li>
+          <li><b>Adaptación Técnica</b><span>Optimización de cada pieza para el formato y resolución del sistema de proyección del venue.</span></li>
+          <li><b>6 Loops Animados</b><span>Contenido visual dinámico en duraciones de 30, 60 y 90 segundos para crear una atmósfera envolvente continua.</span></li>
+        </ul>
+        <div class="card reveal">
+          <div class="row">
+            <div class="k">Entregable</div>
+            <div class="v">Diseño de menú + 6 loops animados listos para proyección.</div>
+          </div>
+          <div class="row">
+            <div class="k">Duraciones</div>
+            <div class="v">30 seg / 60 seg / 90 seg por loop.</div>
+          </div>
+          <div class="row">
+            <div class="k">Inversión</div>
+            <div class="v" style="font-family:'Sora',sans-serif;font-weight:700;font-size:28px;letter-spacing:-.02em;">$7,250 <span style="font-family:'Inter';font-weight:400;font-size:14px;color:var(--mute);">USD</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="img-block reveal" style="margin-top:clamp(40px,6vw,80px);aspect-ratio:21/9;">
+        <img src="https://images.unsplash.com/photo-1504701954957-2010ec3bcec1?w=1920&q=85&fit=crop&crop=center" alt="Proyección inmersiva en restaurant"/>
+        <div class="img-caption">Proyección Inmersiva · Beyond Restaurant</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 — INVERSIÓN -->
+  <section>
+    <div class="wrap">
+      <div class="sec-eyebrow reveal">04 — Estructura de Inversión</div>
+      <h2 class="sec-lead reveal" style="max-width:18ch;">Transparencia total en cada línea.</h2>
+
+      <table class="price-table reveal" style="margin-top:3em;">
+        <thead>
+          <tr>
+            <th>Servicio</th>
+            <th>Inversión (USD)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="service-name">Identidad Visual Beyond (Completa)</div>
+              <div class="service-desc">Logo · Paleta cromática · Tipografías · Brand Guide</div>
+            </td>
+            <td>$1,200.00</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="service-name">Diseño y Adaptación de Menú Digital</div>
+              <div class="service-desc">Menú estratégico adaptado para proyección en alta resolución</div>
+            </td>
+            <td>$1,250.00</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="service-name">Paquete Multimedia — 6 Loops para Proyección</div>
+              <div class="service-desc">Visuales animados de 30, 60 y 90 seg · Atmósfera dinámica e inmersiva</div>
+            </td>
+            <td>$6,000.00</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Total</td>
+            <td>$8,450.00</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="hl reveal">
+        <b>El 100% de esta inversión se acredita</b> <span class="m">al costo total de la implementación de Servicios Audiovisuales en caso de contratar la ejecución completa del proyecto.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 — FASE 2 -->
+  <section>
+    <div class="wrap">
+      <div class="sec-eyebrow reveal">05 — Fase de Ejecución · Lo que viene después</div>
+      <h2 class="sec-lead reveal">De los renders a la realidad.</h2>
+      <p class="sec-para reveal">Una vez completada la identidad visual y los contenidos, ejecutamos la Fase 2 de implementación técnica en el venue:</p>
+
+      <div class="steps reveal" style="margin-top:3em;">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-body">
+            <div class="step-title">Visita Técnica en Houston</div>
+            <div class="step-desc">Levantamiento físico de requerimientos de hardware, mediciones del espacio y evaluación de superficies de proyección.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-body">
+            <div class="step-title">Propuesta Técnica Detallada</div>
+            <div class="step-desc">Especificación de equipo audiovisual — proyectores, sistemas de control, cableado y mapeo — basada en la visita real al venue.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-body">
+            <div class="step-title">Cronograma de Instalación</div>
+            <div class="step-desc">Plan de trabajo detallado con fechas, responsables y puesta a punto final del sistema de proyección.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">04</div>
+          <div class="step-body">
+            <div class="step-title">Capacitación al Equipo</div>
+            <div class="step-desc">Entrenamiento al equipo de Beyond Restaurant para la operación diaria autónoma del sistema.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="img-duo reveal" style="margin-top:clamp(40px,6vw,80px);">
+        <div class="img-block" style="margin-top:0;">
+          <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=900&q=85&fit=crop" alt="Instalación audiovisual"/>
+          <div class="img-caption">Implementación Técnica</div>
+        </div>
+        <div class="img-block" style="margin-top:0;">
+          <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?w=900&q=85&fit=crop" alt="Sistema de proyección"/>
+          <div class="img-caption">Sistema de Proyección</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 — TÉRMINOS -->
+  <section>
+    <div class="wrap">
+      <div class="sec-eyebrow reveal">06 — Términos y Siguientes Pasos</div>
+      <h2 class="sec-lead reveal" style="max-width:18ch;">Simples, claros, sin sorpresas.</h2>
+      <div class="terms-grid reveal" style="margin-top:2.8em;">
+        <div class="term-item">
+          <div class="t-label">Anticipo</div>
+          <div class="t-val"><b>50%</b> del costo total al inicio del proyecto para reservar fecha y equipo.<br><span style="color:var(--mute);font-size:13px;margin-top:6px;display:block;">$4,225 USD para arrancar.</span></div>
+        </div>
+        <div class="term-item">
+          <div class="t-label">Saldo</div>
+          <div class="t-val"><b>50%</b> restante a la entrega final de todos los entregables de esta fase.<br><span style="color:var(--mute);font-size:13px;margin-top:6px;display:block;">$4,225 USD al entregar.</span></div>
+        </div>
+        <div class="term-item">
+          <div class="t-label">Ajustes Incluidos</div>
+          <div class="t-val">Hasta <b>2 rondas de revisión</b> por cada elemento diseñado (logo, paleta, tipografía, Brand Guide, loops).</div>
+        </div>
+        <div class="term-item">
+          <div class="t-label">Crédito Fase 2</div>
+          <div class="t-val">El <b>100% de esta inversión</b> se acredita al costo de la Fase 2 de implementación técnica si se contrata la ejecución completa.</div>
+        </div>
+        <div class="term-item" style="grid-column:1/-1;">
+          <div class="t-label">Nota sobre Equipamiento</div>
+          <div class="t-val" style="color:var(--mute);">Los costos de equipamiento, instalación audiovisual e infraestructura se definirán en la Fase 2, una vez confirmado el venue y sus requerimientos técnicos específicos.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 — VALIDAR PROPUESTA (GOOGLE FORMS) -->
+  <section>
+    <div class="wrap">
+      <div class="qr-wrap">
+        <div>
+          <div class="sec-eyebrow reveal" style="text-align:center;">07 — Validar Propuesta</div>
+          <h2 class="qr-lead reveal">¿Todo listo? Demos el primer paso.</h2>
+          <p class="sec-para reveal" style="margin:1em auto 0;text-align:center;">Escanea el código QR o haz clic en el botón para completar el formulario de validación y arrancar el proyecto.</p>
+        </div>
+        <div class="qr-card reveal">
+          <img src="google_form_qr.png" alt="QR — Formulario Google Forms" style="image-rendering:pixelated;"/>
+          <div class="qr-label">Escanea para validar</div>
+        </div>
+        <div style="text-align:center;">
+          <a class="btn reveal" href="https://docs.google.com/forms/d/14ZscvSsOWFNRmGuZYyJf42cQtFRYr-M-YxMAuy4gepY/viewform" target="_blank" rel="noopener">
+            Completar Formulario <span class="arr">→</span>
+          </a>
+          <p class="note reveal" style="margin-top:1.4em;text-align:center;">Responde el cuestionario de validación y nos ponemos en contacto en menos de 24 horas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section style="border-top:1px solid var(--line-soft);padding-bottom:clamp(80px,14vh,160px);">
+    <div class="wrap">
+      <div class="sec-eyebrow reveal">Contacto Directo</div>
+      <h2 class="cta-lead reveal">¿Prefieres hablar directamente?</h2>
+      <a class="btn reveal" href="mailto:Produccion@5hift.com.mx?subject=Beyond%20Restaurant%20%E2%80%94%20Aprobaci%C3%B3n%20Propuesta%20Integral">
+        Escribir a SHIFT <span class="arr">→</span>
+      </a>
+      <div class="contact-block reveal">
+        <b>SHIFT</b><br>
+        Edwin · Produccion@5hift.com.mx<br>
+        Houston, TX
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="SHIFT_proposals_hub.html" class="fmark">
+      <img src="SHIFT-ICON.svg" alt=""/>
+      <span>SHIFT</span>
+    </a>
+    <small>Alex Padilla · Beyond Restaurant · Houston, TX</small>
+  </div>
+</footer>
+
+<script>
+// ── PROPOSAL CONFIG ──────────────────────────────────────────
+const EXPIRY = '2026-07-16'; // Set proposal expiration date (YYYY-MM-DD)
+
+// ── EXPIRY CHECK ─────────────────────────────────────────────
+(function() {
+  const expiry = new Date(EXPIRY + 'T23:59:59');
+  const now = new Date();
+  const daysLeft = Math.ceil((expiry - now) / (1000 * 60 * 60 * 24));
+
+  // Format expiry for display
+  const fmt = expiry.toLocaleDateString('es-MX', { year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('expiry-date-label').textContent = fmt;
+
+  if (now > expiry) {
+    // Show expired overlay
+    const ov = document.getElementById('expired-overlay');
+    ov.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  } else {
+    // Show active badge
+    const badge = document.getElementById('expiry-badge');
+    const badgeText = document.getElementById('expiry-badge-text');
+    if (daysLeft <= 7) {
+      badge.classList.add('expiring');
+      badgeText.textContent = 'Vence en ' + daysLeft + ' día' + (daysLeft === 1 ? '' : 's');
+    } else {
+      badgeText.textContent = 'Propuesta activa · Válida hasta ' + fmt;
+    }
+  }
+})();
+
+// ── RECTANGLE FIELD ANIMATION ────────────────────────────────
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const COLS = 52, ROWS = 30;
+  const RECT_W_FRAC = 0.52;
+  const RECT_H = 1.5;
+  const BASE_OPA = 0.028;
+  const PEAK_OPA = 0.22;
+  const RADIUS = 260;
+  const SPRING = 0.22;
+  const DAMP   = 0.68;
+  const IDLE_AMP = 0.035;
+  const IDLE_SPD = 0.28;
+
+  let W, H, rects = [];
+  let mx = -9999, my = -9999;
+  let tx = -9999, ty = -9999;
+  let t0 = performance.now();
+
+  function build() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    const cw = W / COLS, ch = H / ROWS;
+    rects = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        rects.push({
+          x: (c + 0.5) * cw,
+          y: (r + 0.5) * ch,
+          w: cw * RECT_W_FRAC,
+          ang: 0, vel: 0,
+          phase: (c * 0.31 + r * 0.47)
+        });
+      }
+    }
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    const t = (performance.now() - t0) * 0.001;
+
+    mx += (tx - mx) * 0.09;
+    my += (ty - my) * 0.09;
+
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = 0; i < rects.length; i++) {
+      const rec = rects[i];
+      const dx = rec.x - mx, dy = rec.y - my;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const inf = Math.max(0, 1 - dist / RADIUS);
+      const falloff = inf * inf * inf;
+
+      let target;
+      if (falloff > 0.005) {
+        target = Math.atan2(dy, dx);
+      } else {
+        target = Math.sin(t * IDLE_SPD + rec.phase) * IDLE_AMP;
+      }
+
+      let diff = target - rec.ang;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      rec.vel += diff * SPRING * (falloff > 0.005 ? 1.0 : 0.15);
+      rec.vel *= DAMP;
+      rec.ang += rec.vel;
+
+      const opa = BASE_OPA + falloff * (PEAK_OPA - BASE_OPA);
+
+      ctx.save();
+      ctx.translate(rec.x, rec.y);
+      ctx.rotate(rec.ang);
+      ctx.fillStyle = 'rgba(255,255,255,' + opa.toFixed(4) + ')';
+      ctx.fillRect(-rec.w * 0.5, -RECT_H * 0.5, rec.w, RECT_H);
+      ctx.restore();
+    }
+  }
+
+  document.addEventListener('mousemove', function(e) { tx = e.clientX; ty = e.clientY; });
+  document.addEventListener('mouseleave', function() { tx = -9999; ty = -9999; });
+  window.addEventListener('resize', build, { passive: true });
+  build();
+  loop();
+})();
+
+// ── CUSTOM CURSOR ────────────────────────────────────────────
+(function() {
+  const inIframe = (function(){ try{ return window.self !== window.top; }catch(e){ return true; }})();
+  const dot  = document.getElementById('cur-dot');
+  const ring = document.getElementById('cur-ring');
+  if (inIframe || !dot || !ring) return;
+
+  let rx = 0, ry = 0;
+  let mx = 0, my = 0;
+  let visible = false;
+
+  document.addEventListener('mousemove', function(e) {
+    mx = e.clientX; my = e.clientY;
+    if (!visible) { dot.style.opacity = '1'; ring.style.opacity = '1'; visible = true; }
+    dot.style.left = mx + 'px';
+    dot.style.top  = my + 'px';
+  });
+
+  document.addEventListener('mouseleave', function() {
+    visible = false;
+    dot.style.opacity = '0'; ring.style.opacity = '0';
+  });
+
+  document.querySelectorAll('a,button').forEach(function(el) {
+    el.addEventListener('mouseenter', function() {
+      ring.style.width = '56px'; ring.style.height = '56px';
+      ring.style.borderColor = 'rgba(255,255,255,.6)';
+    });
+    el.addEventListener('mouseleave', function() {
+      ring.style.width = '36px'; ring.style.height = '36px';
+      ring.style.borderColor = 'rgba(255,255,255,.35)';
+    });
+  });
+
+  (function lagRing() {
+    requestAnimationFrame(lagRing);
+    rx += (mx - rx) * 0.11;
+    ry += (my - ry) * 0.11;
+    ring.style.left = rx + 'px';
+    ring.style.top  = ry + 'px';
+  })();
+})();
+
+// ── SCROLL REVEAL ────────────────────────────────────────────
+(function(){
+  const io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  },{threshold:.1, rootMargin:'0px 0px -6% 0px'});
+  document.querySelectorAll('.reveal').forEach(function(el,i){
+    el.style.transitionDelay = ((i % 5) * 65) + 'ms';
+    io.observe(el);
+  });
+})();
+</script>
+<script>window.addEventListener("beforeprint",function(){document.querySelectorAll(".reveal").forEach(function(el){el.classList.add("in")})});</script>
+</body>
+</html>

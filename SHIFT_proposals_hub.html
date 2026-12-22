@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SHIFT · Client Portal</title>
+<link rel="icon" type="image/svg+xml" href="SHIFT-ICON.svg"/>
+<script>
+// Backend URL is baked in at deploy time (apps-script/SETUP.md §4).
+// ?api= override works ONLY on localhost so tokens can never be exfiltrated
+// by a crafted link in production.
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxI_AwSrztB-Ta4KDBOEamrRGIe9_nT6PjEfmKnInxEtETgkS4wdNIlP-3hyOT3YZLV/exec';
+const _API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+  ? (new URLSearchParams(location.search).get('api') || BACKEND_URL)
+  : BACKEND_URL;
+
+let _token = '', _clientName = '', _profile = {};
+
+async function _api(action, extra) {
+  const res = await fetch(_API, {
+    method: 'POST',
+    body: JSON.stringify(Object.assign({ action, token: _token }, extra || {}))
+  });
+  return res.json();
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function _toast(msg) {
+  let t = document.getElementById('_toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = '_toast';
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9998;background:#1b1c1c;border:1px solid rgba(255,255,255,.18);color:#e3e3e3;padding:12px 20px;font-size:13.5px;max-width:90vw;transition:opacity .3s;font-family:Inter,sans-serif';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.style.opacity = '0'; }, 4200);
+}
+
+async function _gateCheck() {
+  _token = new URLSearchParams(location.search).get('t') || '';
+  if (!_token) { _deny('no-token'); return; }
+  let r;
+  try { r = await _api('verify'); }
+  catch (e) { _deny('offline'); return; }
+  if (!r.ok) { _deny(r.error === 'expired' ? 'expired' : 'invalid'); return; }
+  _clientName = r.clientName;
+  _profile = r.profile || {};
+  document.getElementById('_gate').style.display = 'none';
+  document.getElementById('_portal').style.display = 'block';
+  const greet = document.getElementById('_client-greeting');
+  if (greet && _clientName) greet.textContent = _clientName;
+  const exp_el = document.getElementById('_link-expires');
+  if (exp_el) exp_el.textContent = new Date(r.exp * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  _filterCardsForClient(_clientName);
+  _renderFilesTab(_profile.driveFolderId);
+  _renderIdentity();
+  _decorateNoteButtons();
+  _refreshFiles();
+}
+
+// Show a card only if this client owns it. Match is bidirectional substring
+// against data-client and data-company (case-insensitive, punctuation-tolerant),
+// so a token for "Palwinder Chamdal" reveals cards tagged with "DJD" or
+// "DJD (via Palwinder)". Cards without either attribute are hidden by default —
+// the portal is client-facing; no data-client == no proof of ownership == no show.
+// Admin-only tiles (New Proposal, New Invoice) are hidden across the board because
+// clients don't create records.
+function _filterCardsForClient(clientName) {
+  const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g,' ').trim();
+  const tokenNorm = norm(clientName);
+  if (!tokenNorm) return;
+  const tokenWords = tokenNorm.split(' ').filter(w => w.length >= 3);
+  // Hide admin-only tiles for anyone but the label owner
+  document.querySelectorAll('[data-admin-only]').forEach(el => { el.style.display = 'none'; });
+  document.querySelectorAll('.proposal-card, .portal-card').forEach(card => {
+    const cardClient = norm(card.dataset.client || '');
+    const cardCompany = norm(card.dataset.company || '');
+    const cardHay = cardClient + ' ' + cardCompany;
+    const noTags = !cardClient && !cardCompany;
+    if (card.hasAttribute('data-admin-only')) { card.dataset.clientOk = '0'; return; } // already handled
+    if (noTags) { card.dataset.clientOk = '0'; card.style.display = 'none'; return; }
+    // Match if any 3+-letter token word appears in the card's client/company,
+    // or if the card's client/company appears in the token name.
+    const match =
+      tokenWords.some(w => cardHay.includes(w)) ||
+      (cardClient && tokenNorm.includes(cardClient)) ||
+      (cardCompany && tokenNorm.includes(cardCompany));
+    // Remember the verdict so the status filter buttons can never un-hide
+    // another client's cards.
+    card.dataset.clientOk = match ? '1' : '0';
+    card.style.display = match ? '' : 'none';
+  });
+  // If a whole tab now has zero visible cards, show an empty state
+  ['tab-proposals','tab-invoices'].forEach(id => {
+    const panel = document.getElementById(id);
+    if (!panel) return;
+    const visible = panel.querySelectorAll('.portal-card:not([style*="display: none"])');
+    if (visible.length === 0) {
+      let empty = panel.querySelector('.no-items-msg');
+      if (!empty) {
+        empty = document.createElement('div');
+        empty.className = 'no-items-msg';
+        empty.style.cssText = 'padding:60px 20px;text-align:center;color:#888;font-size:14px;grid-column:1/-1';
+        empty.textContent = 'No items on file for you yet. If you were expecting something here, reach out to Produccion@5hift.com.mx.';
+        panel.querySelector('.grid')?.appendChild(empty);
+      }
+    }
+  });
+}
+function _deny(reason) {
+  document.getElementById('_gate').style.display = 'flex';
+  document.getElementById('_portal').style.display = 'none';
+  const msg = {
+    'expired': 'This link has expired. Please contact SHIFT to request a new one.',
+    'no-token': 'This page requires a private access link. Please check your email from SHIFT.',
+    'invalid': 'This link is not valid. Please use the link sent to you by SHIFT.',
+    'offline': 'We couldn’t reach the SHIFT server. Check your connection and try again.',
+    'error': 'Something went wrong verifying your access. Please try your link again.'
+  };
+  const el = document.getElementById('_gate-msg');
+  if (el) el.textContent = msg[reason] || msg['error'];
+  const retry = document.getElementById('_gate-retry');
+  if (retry) retry.style.display = reason === 'offline' ? 'inline-flex' : 'none';
+}
+function _renderFilesTab(driveId) {
+  const has = !!driveId;
+  const drive = document.getElementById('files-drive');
+  const none  = document.getElementById('files-none');
+  if (drive) drive.style.display = has ? 'block' : 'none';
+  if (none)  none.style.display  = has ? 'none'  : 'block';
+  if (!has) return;
+  const open = document.getElementById('files-open-link');
+  if (open) open.href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(driveId);
+  const emb = document.getElementById('files-drive-embed');
+  if (emb) emb.src = 'https://drive.google.com/embeddedfolderview?id=' + encodeURIComponent(driveId) + '#list';
+}
+window.addEventListener('DOMContentLoaded', _gateCheck);
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "background":                "#121414",
+        "surface-container-lowest":  "#0d0e0f",
+        "surface-container-low":     "#1b1c1c",
+        "surface-container":         "#1f2020",
+        "surface-container-high":    "#292a2a",
+        "surface-container-highest": "#343535",
+        "on-surface":                "#e3e2e2",
+        "on-surface-variant":        "#c4c7c8",
+        "outline":                   "#8e9192",
+        "outline-variant":           "#444748",
+        "primary":                   "#ffffff",
+        "on-primary":                "#2f3131",
+        "secondary":                 "#c6c6c6",
+      },
+      fontFamily: {
+        "display": ["Sora","sans-serif"],
+        "body":    ["Inter","sans-serif"],
+      },
+      fontSize: {
+        "label-sm": ["12px", { lineHeight:"16px", letterSpacing:"0.1em", fontWeight:"600" }],
+      },
+      spacing: {
+        "gm": "4rem",
+        "sg": "8rem",
+        "gg": "1.5rem",
+      },
+    }
+  }
+}
+</script>
+<style>
+  @font-face{font-family:'SHIFTBrand';src:url('fonts/shift-brand.woff2') format('woff2'),url('fonts/shift-brand.woff') format('woff');font-weight:normal;font-style:normal;font-display:swap;}
+  .material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 24;}
+  .glass-nav{background:rgba(18,20,20,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
+  .sr{opacity:0;transform:translateY(20px);transition:opacity .75s cubic-bezier(.22,1,.36,1),transform .75s cubic-bezier(.22,1,.36,1);}
+  .sr.in{opacity:1;transform:none;}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+  .tab-btn.active{color:#fff;border-bottom:1px solid #fff;}
+  .portal-card{transition:background .2s, border-color .2s;}
+  .portal-card:hover{background:rgba(255,255,255,.04);}
+  .status-approved{color:#5fba8a;border-color:rgba(95,186,138,.35);}
+  .status-sent{color:#c8a84b;border-color:rgba(200,168,75,.35);}
+  .status-draft{color:#8e9192;border-color:#444748;}
+  .status-viewed{color:#7eb3d4;border-color:rgba(126,179,212,.35);}
+  .status-paid{color:#5fba8a;border-color:rgba(95,186,138,.35);}
+  .status-pending{color:#c8a84b;border-color:rgba(200,168,75,.35);}
+  .status-overdue{color:#e07070;border-color:rgba(224,112,112,.35);}
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 20px;gap:16px;border:1px dashed #444748;text-align:center;}
+  ::selection{background:#fff;color:#000;}
+  #mobile-drawer{display:none;}
+  #mobile-drawer.open{display:flex;}
+  /* PROPOSAL MODAL */
+  #proposal-modal{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;background:#121414;}
+  #proposal-modal.open{display:flex;}
+  #proposal-modal-bar{flex:none;display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid #444748;background:rgba(18,20,20,.95);backdrop-filter:blur(16px);z-index:1;}
+  #proposal-modal-bar .modal-back{display:flex;align-items:center;gap:8px;font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#c4c7c8;cursor:pointer;border:none;background:none;}
+  #proposal-modal-bar .modal-back:hover{color:#fff;}
+  #proposal-modal-bar .modal-title{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#8e9192;}
+  #proposal-modal-iframe{flex:1;border:none;width:100%;height:100%;}
+  .brand-slot{width:200px;min-height:120px;border:1px dashed rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;cursor:pointer;transition:border-color .2s,background .2s}
+  .brand-slot:hover{border-color:#ffffff;background:rgba(255,255,255,.03)}
+  .brand-slot img{max-width:100%;max-height:96px;object-fit:contain}
+  .brand-slot .brand-label{font-family:Inter,sans-serif;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8f9192}
+</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased overflow-x-hidden">
+
+<!-- ACCESS DENIED GATE -->
+<div id="_gate" style="display:none;position:fixed;inset:0;z-index:9999;background:#121414;align-items:center;justify-content:center;flex-direction:column;gap:24px;padding:32px;text-align:center">
+  <div class="flex items-center gap-3 mb-4">
+    <img src="SHIFT-ICON.svg" alt="" style="height:32px;filter:brightness(0) invert(1);opacity:.4;"/>
+    <span style="font-family:'SHIFTBrand',sans-serif;font-size:22px;color:#444748;letter-spacing:0.5em;">SHIFT</span>
+  </div>
+  <span class="material-symbols-outlined" style="font-size:36px;color:#444748;">lock</span>
+  <p class="font-body text-label-sm uppercase tracking-widest text-outline">Restricted Access</p>
+  <p id="_gate-msg" class="font-body text-[15px] text-on-surface-variant max-w-sm leading-relaxed"></p>
+  <button id="_gate-retry" onclick="_gateCheck()" style="display:none" class="font-body text-label-sm uppercase tracking-widest text-primary border border-primary px-7 py-3 hover:bg-primary hover:text-background transition-all">↻ Try Again</button>
+  <a href="index.html" class="mt-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant border border-outline-variant px-7 py-3 hover:border-primary hover:text-primary transition-all">← Back to SHIFT</a>
+</div>
+
+<!-- PORTAL -->
+<div id="_portal" style="display:none">
+
+<!-- NAV -->
+<nav class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-gm py-5 glass-nav border-b border-outline-variant/30">
+  <a href="index.html" class="flex items-center gap-3">
+    <img src="SHIFT-ICON.svg" alt="" class="h-8 w-auto" style="filter:brightness(0) invert(1);"/>
+    <span class="text-primary text-[26px] leading-none" style="font-family:'SHIFTBrand',sans-serif;letter-spacing:0.5em;">SHIFT</span>
+  </a>
+  <div class="hidden md:flex items-center gap-8">
+    <a href="index.html#services" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Services</a>
+    <a href="index.html#projects" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Projects</a>
+    <span class="font-body text-label-sm uppercase tracking-widest text-primary border-b border-primary pb-0.5">Portal</span>
+  </div>
+  <a href="index.html#contact" class="hidden md:inline-flex items-center gap-2 border border-primary text-primary px-6 py-3 font-body text-label-sm uppercase tracking-widest hover:bg-primary hover:text-background transition-all">
+    Contact
+  </a>
+  <button id="menu-btn" class="md:hidden text-primary" onclick="document.getElementById('mobile-drawer').classList.toggle('open')">
+    <span class="material-symbols-outlined">menu</span>
+  </button>
+</nav>
+
+<!-- Mobile Drawer -->
+<div id="mobile-drawer" class="fixed inset-0 z-40 flex-col bg-background border-r border-outline-variant/30 pt-24 px-8 pb-8 gap-6">
+  <button class="absolute top-5 right-6 text-on-surface-variant" onclick="document.getElementById('mobile-drawer').classList.remove('open')">
+    <span class="material-symbols-outlined">close</span>
+  </button>
+  <a href="index.html" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant">← Back to Site</a>
+  <a href="index.html#contact" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant">Contact</a>
+</div>
+
+<!-- PORTAL HEADER -->
+<header class="pt-32 pb-12 px-gm border-b border-outline-variant/20 sr">
+  <div class="max-w-5xl mx-auto">
+    <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-3">Client Portal</p>
+    <div class="flex items-end gap-5 flex-wrap">
+      <button id="pf-avatar" onclick="document.getElementById('pf-avatar-input').click()" title="Add / change your profile photo"
+        class="shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden border border-outline-variant hover:border-primary transition-all font-display font-semibold text-xl text-on-surface-variant flex items-center justify-center bg-surface-container-low relative group">
+        <span id="pf-avatar-content">—</span>
+        <span class="absolute inset-0 hidden group-hover:flex items-center justify-center bg-black/60 text-primary material-symbols-outlined text-xl">photo_camera</span>
+      </button>
+      <input id="pf-avatar-input" type="file" accept="image/*" style="display:none" onchange="_avatarPicked(this)"/>
+      <h1 class="font-display font-bold text-primary mb-2" style="font-size:clamp(36px,6vw,72px);line-height:1;letter-spacing:-0.02em;">
+        Welcome back, <span id="_client-greeting" class="text-on-surface-variant">—</span>
+      </h1>
+    </div>
+    <p class="font-body text-on-surface-variant mt-3">Your SHIFT project hub · Link expires <span id="_link-expires" class="text-primary"></span></p>
+    <button onclick="_openNotes('general','Event Info & Requests')"
+      class="mt-6 font-body text-label-sm uppercase tracking-widest border border-outline-variant text-on-surface-variant px-6 py-3 hover:border-primary hover:text-primary transition-all inline-flex items-center gap-2">
+      <span class="material-symbols-outlined text-base">forum</span> Event Info &amp; Requests
+      <span id="general-notes-badge" class="text-primary" style="display:none"></span>
+    </button>
+  </div>
+</header>
+
+<!-- BRAND ASSETS -->
+<section aria-label="Your brand assets" class="px-gm py-8 border-b border-outline-variant/20">
+  <div class="max-w-5xl mx-auto">
+    <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-4">Your Brand Assets — logo &amp; monogram for your event design</p>
+    <div class="flex gap-4 flex-wrap">
+      <div id="brand-logo" class="brand-slot"></div>
+      <div id="brand-monogram" class="brand-slot"></div>
+    </div>
+    <input id="brand-input" type="file" accept="image/*" style="display:none"/>
+  </div>
+</section>
+
+<!-- TABS -->
+<div class="sticky top-[73px] z-30 glass-nav border-b border-outline-variant/30">
+  <div class="max-w-5xl mx-auto px-gm flex gap-0 overflow-x-auto scrollbar-none">
+    <button class="tab-btn active font-body text-label-sm uppercase tracking-widest text-primary py-4 px-5 border-b border-primary whitespace-nowrap transition-colors" onclick="switchTab('proposals',this)">Proposals</button>
+    <button class="tab-btn font-body text-label-sm uppercase tracking-widest text-on-surface-variant py-4 px-5 border-b border-transparent whitespace-nowrap hover:text-primary transition-colors" onclick="switchTab('invoices',this)">Invoices</button>
+    <button class="tab-btn font-body text-label-sm uppercase tracking-widest text-on-surface-variant py-4 px-5 border-b border-transparent whitespace-nowrap hover:text-primary transition-colors" onclick="switchTab('contracts',this)">Contracts</button>
+<!-- Timeline tab removed 2026-07-02: it showed hardcoded demo content (Beyond
+     Restaurant milestones with placeholder dates) to every client. Bring it back
+     only when it can be generated per-client from real event data. -->
+    <button class="tab-btn font-body text-label-sm uppercase tracking-widest text-on-surface-variant py-4 px-5 border-b border-transparent whitespace-nowrap hover:text-primary transition-colors" onclick="switchTab('files',this)">Files</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="max-w-5xl mx-auto px-gm py-16">
+
+  <!-- ── PROPOSALS ── -->
+  <div id="tab-proposals" class="tab-panel active">
+    <div class="flex justify-between items-center mb-8 flex-wrap gap-4">
+      <div>
+        <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Proposals</p>
+        <p class="font-display font-semibold text-primary text-2xl tracking-tight">Your Event Designs</p>
+      </div>
+      <div class="flex gap-2 flex-wrap" id="proposal-filters">
+        <button class="pf-btn active font-body text-label-sm uppercase tracking-widest border border-primary text-primary px-4 py-2 transition-all" data-filter="all">All</button>
+        <button class="pf-btn font-body text-label-sm uppercase tracking-widest border border-outline-variant text-on-surface-variant px-4 py-2 hover:border-primary hover:text-primary transition-all" data-filter="approved">Approved</button>
+        <button class="pf-btn font-body text-label-sm uppercase tracking-widest border border-outline-variant text-on-surface-variant px-4 py-2 hover:border-primary hover:text-primary transition-all" data-filter="sent">Sent</button>
+        <button class="pf-btn font-body text-label-sm uppercase tracking-widest border border-outline-variant text-on-surface-variant px-4 py-2 hover:border-primary hover:text-primary transition-all" data-filter="draft">Draft</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-outline-variant/20 border border-outline-variant/20" id="proposalsGrid">
+
+      <!-- CARD: Beyond Restaurant — Approved -->
+      <div onclick="openProposal('SHIFT_BEYOND_landing.html','Beyond Restaurant — Propuesta Integral')" class="proposal-card portal-card bg-background flex flex-col gap-5 p-8 group cursor-pointer" data-status="approved" data-client="Beyond Visual" data-company="Beyond Restaurant">
+        <div class="flex justify-between items-start gap-3">
+          <div>
+            <h3 class="font-display font-semibold text-primary text-xl tracking-tight">Beyond Restaurant</h3>
+            <p class="font-body text-sm text-on-surface-variant mt-1">Immersive Projection System</p>
+          </div>
+          <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-approved">Approved</span>
+        </div>
+        <p class="font-body text-sm text-on-surface-variant leading-relaxed">Technical design phase for full venue projection — Vectorworks design, Capture previsualization, fixed installation quote.</p>
+        <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+          <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Value</p><p class="font-display text-sm font-semibold text-primary">$1,150</p></div>
+          <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Sent</p><p class="font-display text-sm font-semibold text-primary">Jun 2026</p></div>
+          <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">City</p><p class="font-display text-sm font-semibold text-primary">Houston</p></div>
+        </div>
+        <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+          Ver Propuesta <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+        </div>
+      </div>
+
+      <!-- CARD: Template (admin-only — never shown to clients) -->
+      <a href="SHIFT_proposal_template.html" class="proposal-card portal-card bg-background flex flex-col gap-5 p-8 group" data-status="draft" data-admin-only="1">
+        <div class="flex justify-between items-start gap-3">
+          <div>
+            <h3 class="font-display font-semibold text-primary text-xl tracking-tight">Proposal Template</h3>
+            <p class="font-body text-sm text-on-surface-variant mt-1">Reusable Starting Point</p>
+          </div>
+          <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-draft">Draft</span>
+        </div>
+        <p class="font-body text-sm text-on-surface-variant leading-relaxed">Duplicate this file, fill the brackets, and you have a client-ready proposal in minutes.</p>
+        <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+          <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Type</p><p class="font-display text-sm font-semibold text-primary">Template</p></div>
+          <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Sections</p><p class="font-display text-sm font-semibold text-primary">7</p></div>
+          <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Status</p><p class="font-display text-sm font-semibold text-primary">Ready</p></div>
+        </div>
+        <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+          Open Template <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+        </div>
+      </a>
+
+<div onclick="openProposal('SHIFT_PROPUESTA_EDWIN.html','ZOO — INTEGRAL SERVICES')" class="proposal-card portal-card bg-background flex flex-col gap-5 p-8 group cursor-pointer" data-status="sent" data-client="ZOO" data-company="ZOO">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">ZOO</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">INTEGRAL SERVICES</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-sent">Sent</span>
+  </div>
+  
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Value</p><p class="font-display text-sm font-semibold text-primary">$0.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Sent</p><p class="font-display text-sm font-semibold text-primary">Jun 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">City</p><p class="font-display text-sm font-semibold text-primary">HOUSTON, TX</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    Ver Propuesta <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<!-- BACKFILLED CDMX cards (Palwinder / DJD) -->
+<div onclick="openProposal('SHIFT_PROPOSAL_INDIAN_WEDDING_CDMX_SEP2026.html','Indian Wedding CDMX — Sep 10-12 2026 (V9 Final)')" class="proposal-card portal-card bg-background flex flex-col gap-5 p-8 group cursor-pointer" data-status="sent" data-client="Palwinder Chamdal" data-company="DJD Desi Junction DJs">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">Indian Wedding CDMX</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">Sep 10-12, 2026 — V9 Final Budget Fixed</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-sent">Sent</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Value</p><p class="font-display text-sm font-semibold text-primary">$317,840 MXN</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Sent</p><p class="font-display text-sm font-semibold text-primary">Jun 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Location</p><p class="font-display text-sm font-semibold text-primary">CDMX</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    Ver Propuesta <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+
+<div onclick="openProposal('SHIFT_PROPOSAL_INDIAN_WEDDING_CDMX_FEB2027.html','Indian Wedding CDMX — Feb 26-27 2027')" class="proposal-card portal-card bg-background flex flex-col gap-5 p-8 group cursor-pointer" data-status="sent" data-client="Palwinder Chamdal" data-company="DJD Desi Junction DJs">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">Indian Wedding CDMX</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">Feb 26-27, 2027 — V1 Preliminary</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-sent">Sent</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Value</p><p class="font-display text-sm font-semibold text-primary">$301,600 MXN</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Sent</p><p class="font-display text-sm font-semibold text-primary">Jul 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Location</p><p class="font-display text-sm font-semibold text-primary">CDMX</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    Ver Propuesta <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+
+<div onclick="openProposal('SHIFT_PROPOSAL_INDIAN_WEDDING_CDMX_SEP2026_V1.html','Indian Wedding CDMX — Sep 2026 (V1 Preliminary — SUPERSEDED)')" class="proposal-card portal-card bg-background flex flex-col gap-5 p-8 group cursor-pointer" data-status="expired" data-client="Palwinder Chamdal" data-company="DJD Desi Junction DJs">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">Indian Wedding CDMX (V1)</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">Sep 2026 — Preliminary (superseded by V9)</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-expired">Superseded</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Value</p><p class="font-display text-sm font-semibold text-primary">$290,000 MXN</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Sent</p><p class="font-display text-sm font-semibold text-primary">Jun 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Location</p><p class="font-display text-sm font-semibold text-primary">CDMX</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    Ver Propuesta <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_PROPUESTA_ANMOL_JASJIT_SAN_MIGUEL_DE_ALLENDE_DXS8ZPR.html','Anmol &amp; Jasjit — Wedding, San Miguel de Allende, April 15 to 17 2027')" class="proposal-card portal-card bg-background flex flex-col gap-5 p-8 group cursor-pointer" data-status="sent" data-client="Anmol &amp; Jasjit" data-company="">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">Anmol &amp; Jasjit</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">Wedding, San Miguel de Allende, April 15 to 17 2027</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-sent">Sent</span>
+  </div>
+  
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Value</p><p class="font-display text-sm font-semibold text-primary">$581,325.88 MXN</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Sent</p><p class="font-display text-sm font-semibold text-primary">Dec 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">City</p><p class="font-display text-sm font-semibold text-primary">San Miguel de Allende</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Proposal <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<!-- PROPOSALS_INSERT -->
+      <!-- ADD NEW -->
+      <a href="manager.html" class="portal-card bg-background flex flex-col items-center justify-center gap-4 p-12 cursor-pointer group border border-dashed border-outline-variant hover:border-primary transition-all min-h-[260px]" style="text-decoration:none" data-admin-only="1">
+        <div class="w-10 h-10 border border-outline-variant flex items-center justify-center group-hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">add</span>
+        </div>
+        <span class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">New Proposal</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ── INVOICES ── -->
+  <div id="tab-invoices" class="tab-panel">
+    <div class="flex justify-between items-center mb-8 flex-wrap gap-4">
+      <div>
+        <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Invoices</p>
+        <p class="font-display font-semibold text-primary text-2xl tracking-tight">Billing & Payments</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-outline-variant/20 border border-outline-variant/20 mb-8">
+<div onclick="openProposal('SHIFT_INVOICE_AV2613.html','AV2613 — Alex Padilla')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer" data-client="Alex Padilla" data-company="Alex Padilla">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2613</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">Alex Padilla</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$0.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Jul 17, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">Alex Padilla</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    Ver Factura <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2617.html','AV2617 — GTX Productions')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2617</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">GTX Productions</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,000.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Aug 19, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">GTX Productions</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2617.html','AV2618 — GTX Productions')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2618</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">GTX Productions</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,000.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Jul 21, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">GTX Productions</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2619.html','AV2619 — GTX Productions')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2619</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">GTX Productions</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,000.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Jul 21, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">GTX Productions</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2623.html','AV2623 — GRID CAD &amp; Rendering Corp')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2623</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">GRID CAD &amp; Rendering Corp</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,000.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Aug 24, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">Andres Albronoz</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2624.html','AV2624 — GRID CAD &amp; Rendering Corp')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2624</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">GRID CAD &amp; Rendering Corp</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,200.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Aug 24, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">Andres Albronoz</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2625.html','AV2625 — GRID CAD &amp; Rendering Corp')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2625</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">GRID CAD &amp; Rendering Corp</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,000.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Aug 24, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">Andres Albronoz</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2626.html','AV2626 — GRID CAD &amp; Rendering Corp')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2626</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">GRID CAD &amp; Rendering Corp</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,200.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Aug 24, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">Andres Albronoz</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2628.html','AV2628 — Stage Directions Inc')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2628</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">Stage Directions Inc</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,000.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Dec 9, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">Gustavo</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<div onclick="openProposal('SHIFT_INVOICE_AV2629.html','AV2629 — Stage Directions Inc')" class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+  <div class="flex justify-between items-start gap-3">
+    <div>
+      <h3 class="font-display font-semibold text-primary text-xl tracking-tight">AV2629</h3>
+      <p class="font-body text-sm text-on-surface-variant mt-1">Stage Directions Inc</p>
+    </div>
+    <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-pending">Pending</span>
+  </div>
+  <div class="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant/20">
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Amount</p><p class="font-display text-sm font-semibold text-primary">$1,150.00</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Due</p><p class="font-display text-sm font-semibold text-primary">Dec 9, 2026</p></div>
+    <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Client</p><p class="font-display text-sm font-semibold text-primary">Gustavo</p></div>
+  </div>
+  <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+    View Invoice <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+  </div>
+</div>
+<!-- INVOICES_INSERT -->
+      
+      <!-- Add new invoice -->
+      <a href="manager.html" class="portal-card bg-background flex flex-col items-center justify-center gap-4 p-12 cursor-pointer group border border-dashed border-outline-variant hover:border-primary transition-all min-h-[220px]" style="text-decoration:none" data-admin-only="1">
+        <div class="w-10 h-10 border border-outline-variant flex items-center justify-center group-hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">add</span>
+        </div>
+        <span class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">New Invoice</span>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- ── CONTRACTS ── -->
+  <div id="tab-contracts" class="tab-panel">
+    <div class="flex justify-between items-center mb-8 flex-wrap gap-4">
+      <div>
+        <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Contracts</p>
+        <p class="font-display font-semibold text-primary text-2xl tracking-tight">Agreements & Sign-offs</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-outline-variant/20 border border-outline-variant/20 mb-8">
+      <!-- Contract card placeholder -->
+      <div class="portal-card bg-background flex flex-col gap-4 p-8 group cursor-pointer">
+        <div class="flex justify-between items-start gap-3">
+          <div>
+            <h3 class="font-display font-semibold text-primary text-xl tracking-tight">Service Agreement</h3>
+            <p class="font-body text-sm text-on-surface-variant mt-1">AV & Projection Services · Beyond Restaurant</p>
+          </div>
+          <span class="flex-none font-body text-label-sm uppercase px-3 py-1 border status-draft">Pending Signature</span>
+        </div>
+        <p class="font-body text-sm text-on-surface-variant leading-relaxed">Standard SHIFT service agreement covering scope, deliverables, liability, and cancellation terms.</p>
+        <div class="grid grid-cols-2 gap-4 pt-5 border-t border-outline-variant/20">
+          <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Sent</p><p class="font-display text-sm font-semibold text-primary">Jun 2026</p></div>
+          <div><p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Status</p><p class="font-display text-sm font-semibold text-[#c8a84b]">Awaiting</p></div>
+        </div>
+        <div class="flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors mt-auto">
+          Review & Sign <span class="material-symbols-outlined text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+        </div>
+      </div>
+      <!-- Add -->
+      <div class="portal-card bg-background flex flex-col items-center justify-center gap-4 p-12 cursor-pointer group border border-dashed border-outline-variant hover:border-primary transition-all min-h-[220px]"
+        onclick="window.location='manager.html'">
+        <div class="w-10 h-10 border border-outline-variant flex items-center justify-center group-hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">add</span>
+        </div>
+        <span class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">New Contract</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FILES ── -->
+  <div id="tab-files" class="tab-panel">
+    <div class="mb-8">
+      <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Files</p>
+      <p class="font-display font-semibold text-primary text-2xl tracking-tight">Shared Project Folder</p>
+    </div>
+
+    <!-- UPLOAD CENTER -->
+    <div id="upload-zone" class="border border-dashed border-outline-variant/60 p-10 text-center cursor-pointer transition-all hover:border-primary mb-4"
+         onclick="document.getElementById('upload-input').click()">
+      <span class="material-symbols-outlined text-primary text-3xl mb-2 inline-block">cloud_upload</span>
+      <p class="font-body text-primary mb-1">Drag &amp; drop files here, or tap to choose</p>
+      <p class="font-body text-sm text-on-surface-variant">Contracts, music, photos, layouts — anything up to 20 MB per file. It lands straight in your SHIFT project folder.</p>
+    </div>
+    <input id="upload-input" type="file" multiple style="display:none" onchange="_filesPicked(this.files); this.value='';"/>
+    <div id="upload-progress" class="mb-6"></div>
+
+    <div class="mb-10">
+      <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-4">Your Uploaded Files</p>
+      <div id="files-gallery" class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+      <p id="files-empty" class="font-body text-sm text-on-surface-variant" style="display:none">Nothing uploaded yet — your files will appear here.</p>
+    </div>
+
+    <div id="files-drive" style="display:none">
+      <div class="flex gap-3 flex-wrap mb-6">
+        <a id="files-open-link" href="#" target="_blank" rel="noopener" class="font-body text-label-sm uppercase tracking-widest border border-primary text-primary px-5 py-3 hover:bg-primary hover:text-background transition-all inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-base">upload</span> Open Full Drive Folder
+        </a>
+      </div>
+      <p class="font-body text-sm text-on-surface-variant mb-4 leading-relaxed">
+        This is your shared Google Drive folder for this project — contracts, layouts, music,
+        photos, videos, run-of-show docs. Use the uploader above for most files. For very large
+        files (over 20 MB — long videos, raw footage), open the folder and drag them in directly.
+        Everything you upload appears below (refresh this page after uploading), so you never
+        have to send the same file twice.
+      </p>
+      <iframe id="files-drive-embed" src="" style="width:100%;height:480px;border:1px solid rgba(255,255,255,.12);background:#0d0e0f" title="Shared files"></iframe>
+    </div>
+    <div id="files-none" class="border border-outline-variant/20 p-10 text-center" style="display:none">
+      <span class="material-symbols-outlined text-on-surface-variant text-3xl mb-3 inline-block">folder_off</span>
+      <p class="font-body text-on-surface-variant leading-relaxed">No shared folder is linked to this portal link yet.<br/>
+      Ask SHIFT for an updated link at <a href="mailto:Produccion@5hift.com.mx" class="text-primary hover:underline">Produccion@5hift.com.mx</a> and we will set one up for you.</p>
+    </div>
+  </div>
+
+</main>
+
+<!-- NOTES SLIDE-OVER -->
+<div id="notes-overlay" onclick="_closeNotes()" style="display:none;position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.55)"></div>
+<aside id="notes-panel" aria-label="Notes" style="display:none;position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:9991;background:#0d0e0f;border-left:1px solid rgba(255,255,255,.14);flex-direction:column">
+  <div class="flex items-center justify-between p-5 border-b border-outline-variant/30">
+    <div>
+      <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant">Notes &amp; Requests</p>
+      <p id="notes-title" class="font-display font-semibold text-primary text-lg tracking-tight"></p>
+    </div>
+    <button onclick="_closeNotes()" class="text-on-surface-variant hover:text-primary transition-colors text-xl px-2" aria-label="Close">✕</button>
+  </div>
+  <div id="notes-thread" class="flex-1 overflow-y-auto p-5 flex flex-col gap-3"></div>
+  <div class="p-5 border-t border-outline-variant/30">
+    <textarea id="notes-input" rows="3" placeholder="Write a note, request, or extra info for SHIFT…"
+      class="w-full bg-background border border-outline-variant/50 text-primary font-body text-sm p-3 focus:border-primary outline-none resize-none"></textarea>
+    <button id="notes-send" onclick="_sendNote()"
+      class="mt-2 w-full font-body text-label-sm uppercase tracking-widest border border-primary text-primary px-5 py-3 hover:bg-primary hover:text-background transition-all">Send to SHIFT</button>
+  </div>
+</aside>
+
+<!-- FOOTER -->
+<footer class="border-t border-outline-variant/20 mt-8">
+  <div class="max-w-5xl mx-auto px-gm py-10 flex justify-between items-center gap-4 flex-wrap">
+    <a href="index.html" class="flex items-center gap-3">
+      <img src="SHIFT-ICON.svg" alt="" class="h-6 w-auto" style="filter:brightness(0) invert(1);opacity:.6;"/>
+      <span class="text-on-surface-variant text-[18px] leading-none" style="font-family:'SHIFTBrand',sans-serif;letter-spacing:0.5em;">SHIFT</span>
+    </a>
+    <span class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant">Houston, TX</span>
+    <a href="mailto:Produccion@5hift.com.mx" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Produccion@5hift.com.mx</a>
+  </div>
+</footer>
+
+</div><!-- /#_portal -->
+
+<script>
+(function(){
+  // Date
+  const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const d=new Date();
+  const el=document.getElementById('currentDate');
+  if(el) el.textContent=m[d.getMonth()]+' '+d.getFullYear();
+
+  // Scroll reveals
+  const io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});
+  },{threshold:.1});
+  document.querySelectorAll('.sr').forEach(function(el){io.observe(el);});
+
+  // Proposal filters
+  document.querySelectorAll('.pf-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.pf-btn').forEach(function(b){
+        b.classList.remove('active','border-primary','text-primary');
+        b.classList.add('border-outline-variant','text-on-surface-variant');
+      });
+      btn.classList.add('active','border-primary','text-primary');
+      btn.classList.remove('border-outline-variant','text-on-surface-variant');
+      const f=btn.dataset.filter;
+      document.querySelectorAll('.proposal-card').forEach(function(c){
+        // Client gate first — a status filter must never reveal another
+        // client's proposals.
+        const mine = c.dataset.clientOk !== '0';
+        c.style.display=(mine && (f==='all'||c.dataset.status===f))?'':'none';
+      });
+    });
+  });
+})();
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    b.classList.remove('active','text-primary','border-primary');
+    b.classList.add('text-on-surface-variant','border-transparent');
+  });
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active','text-primary','border-primary');
+  btn.classList.remove('text-on-surface-variant','border-transparent');
+}
+
+function openProposal(url, title) {
+  var modal = document.getElementById('proposal-modal');
+  var iframe = document.getElementById('proposal-modal-iframe');
+  var titleEl = document.getElementById('proposal-modal-title');
+  iframe.src = url;
+  if(titleEl) titleEl.textContent = title || '';
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeProposal() {
+  var modal = document.getElementById('proposal-modal');
+  var iframe = document.getElementById('proposal-modal-iframe');
+  modal.classList.remove('open');
+  document.body.style.overflow = '';
+  setTimeout(function(){ iframe.src = ''; }, 300);
+}
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') closeProposal();
+});
+
+// ── Identity: avatar + brand assets ─────────────────────────
+const MAX_MB = 20;
+
+function _initials(name) {
+  return (name || '').split(/\s+/).slice(0, 2).map((w) => (w[0] || '')).join('').toUpperCase() || '—';
+}
+
+function _fileToB64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function _uploadFile(file, kind) {
+  if (file.size > MAX_MB * 1024 * 1024) {
+    _toast(`"${file.name}" is over ${MAX_MB} MB — for big files use the Drive folder in the Files tab.`);
+    return null;
+  }
+  let dataB64, r;
+  try {
+    dataB64 = await _fileToB64(file);
+    r = await _api('upload', { filename: file.name, mimeType: file.type || 'application/octet-stream', dataB64, kind });
+  } catch (e) {
+    _toast('Upload failed — check your connection and try again.');
+    return null;
+  }
+  if (!r.ok) {
+    _toast(r.error === 'too-big'
+      ? `"${file.name}" is too large — use the Drive folder in the Files tab.`
+      : 'Upload failed — please try again.');
+    return null;
+  }
+  return r;
+}
+
+function _renderIdentity() {
+  const av = document.getElementById('pf-avatar-content');
+  if (av) {
+    av.parentElement.querySelectorAll('img').forEach((i) => i.remove());
+    if (_profile.avatarUrl) {
+      av.textContent = '';
+      const img = document.createElement('img');
+      img.src = _profile.avatarUrl;
+      img.alt = '';
+      img.className = 'absolute inset-0 w-full h-full object-cover';
+      av.parentElement.prepend(img);
+    } else {
+      av.textContent = _initials(_clientName);
+    }
+  }
+  _renderBrandSlot('logo', 'Logo', _profile.logoUrl);
+  _renderBrandSlot('monogram', 'Monogram', _profile.monogramUrl);
+}
+
+function _renderBrandSlot(kind, label, url) {
+  const box = document.getElementById('brand-' + kind);
+  if (!box) return;
+  box.innerHTML = url
+    ? `<img src="${esc(url)}" alt="${esc(label)}"/><span class="brand-label">${esc(label)} · tap to replace</span>`
+    : `<span class="material-symbols-outlined" style="color:#8f9192">add_photo_alternate</span><span class="brand-label">Add your ${esc(label)}</span>`;
+  box.onclick = () => _brandPick(kind);
+}
+
+function _brandPick(kind) {
+  const input = document.getElementById('brand-input');
+  input.onchange = async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { _toast('Please choose an image file (PNG, JPG, SVG).'); return; }
+    _toast('Uploading ' + file.name + '…');
+    const r = await _uploadFile(file, kind);
+    if (!r) return;
+    _profile[kind + 'Url'] = r.thumbUrl;
+    _renderIdentity();
+    _toast((kind === 'logo' ? 'Logo' : 'Monogram') + ' saved — SHIFT has been notified. ✓');
+  };
+  input.click();
+}
+
+async function _avatarPicked(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { _toast('Please choose an image file.'); return; }
+  _toast('Uploading photo…');
+  const r = await _uploadFile(file, 'avatar');
+  if (!r) return;
+  _profile.avatarUrl = r.thumbUrl;
+  _renderIdentity();
+  _toast('Profile photo saved ✓');
+}
+
+// ── Files tab: upload center + gallery ──────────────────────
+function _fmtSize(b) {
+  if (!b && b !== 0) return '';
+  if (b < 1024 * 1024) return Math.max(1, Math.round(b / 1024)) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+
+async function _refreshFiles() {
+  const gal = document.getElementById('files-gallery');
+  const empty = document.getElementById('files-empty');
+  if (!gal) return;
+  let r;
+  try { r = await _api('files.list'); } catch (e) { return; }
+  if (!r.ok) return;
+  gal.innerHTML = r.files.map((f) => `
+    <a href="${esc(f.url)}" target="_blank" rel="noopener" class="border border-outline-variant/40 p-3 flex flex-col gap-2 hover:border-primary transition-all" style="text-decoration:none">
+      ${f.isImage && f.thumbUrl
+        ? `<img src="${esc(f.thumbUrl)}" alt="" loading="lazy" style="width:100%;height:90px;object-fit:cover">`
+        : `<div style="height:90px" class="flex items-center justify-center"><span class="material-symbols-outlined text-on-surface-variant text-3xl">description</span></div>`}
+      <span class="font-body text-xs text-primary" style="word-break:break-all">${esc(f.name)}</span>
+      <span class="font-body text-[10px] uppercase tracking-widest text-on-surface-variant">${_fmtSize(f.size)} · ${new Date(f.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+    </a>`).join('');
+  empty.style.display = r.files.length ? 'none' : 'block';
+}
+
+async function _filesPicked(fileList) {
+  const files = [...fileList];
+  if (!files.length) return;
+  const prog = document.getElementById('upload-progress');
+  for (const file of files) {
+    const row = document.createElement('div');
+    row.className = 'font-body text-sm text-on-surface-variant py-1';
+    row.textContent = `Uploading ${file.name}…`;
+    prog.appendChild(row);
+    const r = await _uploadFile(file, 'file');
+    row.textContent = r ? `✓ ${file.name} uploaded` : `✗ ${file.name} failed`;
+    row.style.color = r ? '' : '#ff6b6b';
+    setTimeout(() => row.remove(), 6000);
+  }
+  _refreshFiles();
+}
+
+// Drag & drop
+(() => {
+  const zone = document.getElementById('upload-zone');
+  if (!zone) return;
+  ['dragover', 'dragenter'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add('border-primary'); }));
+  ['dragleave', 'drop'].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove('border-primary'); }));
+  zone.addEventListener('drop', (e) => _filesPicked(e.dataTransfer.files));
+})();
+
+// ── Notes threads ────────────────────────────────────────────
+let _notesPid = '', _noteCounts = {};
+
+async function _decorateNoteButtons() {
+  // Count badges: one call for all of this client's notes.
+  try {
+    const all = await _api('notes.list', { proposalId: '*' });
+    if (all.ok) {
+      _noteCounts = {};
+      all.notes.forEach((n) => { _noteCounts[n.proposalId] = (_noteCounts[n.proposalId] || 0) + 1; });
+    }
+  } catch (e) { /* badges are cosmetic — portal still works */ }
+
+  document.querySelectorAll('.proposal-card[onclick]').forEach((card) => {
+    if (card.querySelector('.notes-chip') || card.style.display === 'none') return;
+    const m = (card.getAttribute('onclick') || '').match(/openProposal\('([^']+)','([^']*)'/);
+    if (!m) return;
+    const [, pid, title] = m;
+    const chip = document.createElement('button');
+    chip.className = 'notes-chip font-body text-[10px] uppercase tracking-widest text-on-surface-variant border border-outline-variant/50 px-3 py-2 mt-4 self-start hover:border-primary hover:text-primary transition-all inline-flex items-center gap-1.5';
+    chip.innerHTML = `<span class="material-symbols-outlined text-sm">chat_bubble</span> Notes${_noteCounts[pid] ? ` (${_noteCounts[pid]})` : ''}`;
+    chip.onclick = (e) => { e.stopPropagation(); _openNotes(pid, title); };
+    card.appendChild(chip);
+  });
+
+  const badge = document.getElementById('general-notes-badge');
+  if (badge && _noteCounts['general']) {
+    badge.textContent = `(${_noteCounts['general']})`;
+    badge.style.display = 'inline';
+  }
+}
+
+async function _openNotes(pid, title) {
+  _notesPid = pid;
+  document.getElementById('notes-title').textContent = title || pid;
+  document.getElementById('notes-overlay').style.display = 'block';
+  document.getElementById('notes-panel').style.display = 'flex';
+  const thread = document.getElementById('notes-thread');
+  thread.innerHTML = '<p class="font-body text-sm text-on-surface-variant">Loading…</p>';
+  let r;
+  try { r = await _api('notes.list', { proposalId: pid }); }
+  catch (e) { thread.innerHTML = '<p class="font-body text-sm text-on-surface-variant">Couldn’t load notes — close and try again.</p>'; return; }
+  _renderThread(r.ok ? r.notes : []);
+}
+
+function _renderThread(notes) {
+  const thread = document.getElementById('notes-thread');
+  thread.innerHTML = notes.length ? notes.map((n) => `
+    <div class="max-w-[85%] ${n.author === 'client' ? 'self-end' : 'self-start'}">
+      <div class="font-body text-sm leading-relaxed p-3 ${n.author === 'client'
+        ? 'bg-surface-container-low text-primary border border-outline-variant/30'
+        : 'border border-primary/40 text-primary'}">${esc(n.text).replace(/\n/g, '<br>')}</div>
+      <p class="font-body text-[10px] uppercase tracking-widest text-on-surface-variant mt-1 ${n.author === 'client' ? 'text-right' : ''}">
+        ${n.author === 'client' ? 'You' : 'SHIFT'} · ${new Date(n.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+    </div>`).join('')
+    : '<p class="font-body text-sm text-on-surface-variant">No notes yet — anything you write here goes straight to the SHIFT team.</p>';
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function _closeNotes() {
+  document.getElementById('notes-overlay').style.display = 'none';
+  document.getElementById('notes-panel').style.display = 'none';
+}
+
+async function _sendNote() {
+  const input = document.getElementById('notes-input');
+  const btn = document.getElementById('notes-send');
+  const text = input.value.trim();
+  if (!text) return;
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  let r;
+  try { r = await _api('notes.add', { proposalId: _notesPid, text }); }
+  catch (e) { r = { ok: false }; }
+  btn.disabled = false;
+  btn.textContent = 'Send to SHIFT';
+  if (!r.ok) { _toast('Couldn’t send — please try again.'); return; }
+  input.value = '';
+  const list = await _api('notes.list', { proposalId: _notesPid });
+  _renderThread(list.ok ? list.notes : []);
+  _toast('Sent — the SHIFT team has been notified ✓');
+}
+</script>
+
+<!-- PROPOSAL MODAL -->
+<div id="proposal-modal">
+  <div id="proposal-modal-bar">
+    <button class="modal-back" onclick="closeProposal()">
+      <span class="material-symbols-outlined" style="font-size:16px;">arrow_back</span>
+      Volver al Portal
+    </button>
+    <span class="modal-title" id="proposal-modal-title"></span>
+    <button class="modal-back" onclick="closeProposal()">
+      <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+    </button>
+  </div>
+  <iframe id="proposal-modal-iframe" src="" title="Propuesta"></iframe>
+</div>
+
+</body>
+</html>

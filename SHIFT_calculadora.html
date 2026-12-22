@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>SHIFT · Calculadora de cotización</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600&display=swap">
+<style>:root{--bg:#0b0b0b;--s1:#131312;--s2:#1c1c1a;--ln:rgba(244,241,232,.1);--tx:#f4f1e8;--t2:#b5b1a6;--t3:#8b877c;--ac:#c8a84b;--im:#7f7a6c;--co:#3a3934;--sora:Sora,Avenir Next,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:400 14px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,dl,dd{margin:0}h2{font:500 22px/1.2 var(--sora)}h3{font:500 14px/1.3 var(--sora);margin-bottom:8px}
+button,select,input{font:inherit;color:inherit}button,select,input:not([type=checkbox],[type=range]){min-height:36px;background:var(--s2);border:1px solid var(--ln);border-radius:8px;padding:0 12px;transition:background-color .15s,border-color .15s}
+button{cursor:pointer}button:hover,select:hover{background:#262623}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}input[type=checkbox]{accent-color:var(--ac);width:16px;height:16px;margin:0}
+input[type=number]{appearance:textfield;-moz-appearance:textfield;text-align:right}input::-webkit-inner-spin-button{display:none}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 24px;background:var(--bg);border-bottom:1px solid var(--ln)}
+.top svg{width:28px;height:28px}.top svg path{fill:var(--tx)}.top h1{font:500 16px var(--sora)}#qsel{max-width:280px}.gap{flex:1}
+.seg{display:flex;padding:4px;gap:4px;background:var(--s1);border-radius:12px}.seg button{min-height:32px;border:0;background:none;color:var(--t2)}.seg button[aria-pressed=true]{background:#2b2b28;color:var(--tx)}
+.lvl button[aria-pressed=true]{background:var(--ac);color:#17140a;font-weight:500}.ck{display:flex;gap:8px;align-items:center;color:var(--t2)}
+#msg{position:fixed;bottom:24px;left:24px;z-index:9;background:var(--tx);color:#111;border-radius:8px;padding:0 16px;line-height:40px}#msg:empty{display:none}
+#app{display:grid;grid-template-columns:272px minmax(0,1fr) 328px;align-items:start;max-width:1560px;margin:auto}#app.pr{grid-template-columns:minmax(0,1fr) 328px}#app.cl{display:block;max-width:900px}
+.side,.rail{position:sticky;top:61px;max-height:calc(100vh - 61px);overflow:auto;padding:24px 16px}.side>select{width:100%;margin-top:16px}
+.evrow{display:grid;grid-template-columns:16px 1fr auto;gap:0 12px;align-items:center;padding:0 12px;border-radius:8px;border:1px solid transparent}.evrow.on{background:var(--s2);border-color:var(--ln)}.evrow.off button,.evrow.off .ea{color:var(--t3)}
+.evrow button{border:0;background:none;text-align:left;padding:8px 0;min-width:0}.en,.em{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.em{font-size:12px;color:var(--t3)}.ea{font-size:13px;color:var(--t2)}
+.main{padding:24px;border-inline:1px solid var(--ln);min-height:calc(100vh - 61px);min-width:0}.lead{color:var(--t2);margin:8px 0 16px}.empty p{color:var(--t2);margin-top:8px}
+.big{width:100%;font:500 26px/1.2 var(--sora)!important;border-color:transparent!important;background:none!important;padding:0!important;height:40px}.big:hover{border-bottom-color:var(--ln)!important}.evf{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}.evf input[type=text]{flex:1;min-width:160px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th{font-weight:400;color:var(--t3);text-align:left;font-size:12px;padding:8px}td{padding:4px 8px;border-top:1px solid var(--ln);height:44px}.n{text-align:right;white-space:nowrap}.c{text-align:center}
+.cat th,.cat td{padding-top:24px;color:var(--tx);font:500 14px var(--sora);border:0;height:auto}.it{min-width:180px}.est{margin-left:8px;font-size:12px;color:var(--ac)}.mut,.src{color:var(--t3)}.src{font-size:12px;min-width:220px}
+.qty{width:72px}.pr input[type=number]{width:88px}.x{width:44px}.ghost{border:0;background:none;color:var(--t3);padding:0 12px}.imp{font-weight:500}.add{margin-top:16px}
+.nuevo,.cf{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:24px}.nuevo label,.cf label:not(.ck),.mini label{display:grid;gap:4px;font-size:12px;color:var(--t2)}.nuevo input[type=number]{width:120px}.cf{margin:0}.cf .ck{min-height:36px}.pri{background:var(--tx);color:#111;font-weight:500}.pri:hover{background:#fff}
+.rail{display:grid;gap:24px;padding:24px}.tot span{color:var(--t2)}.tot strong{display:block;font:500 36px/1.2 var(--sora);letter-spacing:-.02em}.tot small,.knob small,.cmp p{color:var(--t3);font-size:12px}
+.bar{display:flex;gap:2px;height:40px;border-radius:8px;overflow:hidden}.bar i{flex:0 1 0}.bar .co{background:var(--co)}.bar .im{background:repeating-linear-gradient(135deg,var(--im) 0 4px,#59554a 4px 8px)}.bar .ma{background:var(--ac)}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin-top:12px;font-size:13px}dt{color:var(--t2)}dt[class]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px}dt.co::before{background:#5a584f}dt.im::before{background:var(--im)}dt.ma::before{background:var(--ac)}
+.cmp{display:grid;gap:4px}.cmp button{display:flex;justify-content:space-between;align-items:center;min-height:44px}.cmp button[aria-pressed=true]{border-color:var(--ac)}.cmp p{margin-top:4px}
+.knobs{display:grid;gap:12px}.knobs h3{margin:0}.knob{display:grid;grid-template-columns:1fr auto;font-size:13px}.knob input,.knob small{grid-column:1/-1}.knob input{width:100%;accent-color:var(--ac);margin:4px 0}.mini{display:grid;gap:12px}.mini label{grid-template-columns:1fr 112px;align-items:center;font-size:13px}.mini input{width:112px}
+.clt{border:0;min-height:0}
+#client{background:#fff;color:#141414;max-width:852px;margin:0 auto 48px;padding:48px;border-radius:4px;font-size:13px}#client[hidden]{display:none}#client header{display:flex;gap:12px;align-items:center;margin-bottom:32px}#client svg{width:40px}#client header div span{display:block;color:#666}#client header p{margin-left:auto;text-align:right;color:#666}
+#client h1{font:600 28px/1.15 var(--sora)}#client h2{font:500 17px var(--sora)}#client .sub,#client small{color:#666}#client small{display:block;font-weight:400}#client h2 small{display:inline;font-size:12px}#client td{border-color:#e4e1d8;height:auto;padding:8px 0}#client th{color:#666;padding:8px 0}#client b{font-weight:600}
+.sum{margin-top:24px}.ops{margin-top:24px}.ops .sum{margin-top:4px}.sum .s td{border-top:2px solid #141414!important}.sum .t td{font:600 20px var(--sora)}.ce{margin-top:28px}.eq p{margin-top:6px}.eq b{display:inline-block;margin-right:8px}.fin{margin-top:32px;color:#666;font-size:12px}
+@media(max-width:1180px){#app{grid-template-columns:232px minmax(0,1fr)}.rail,#app.pr .rail{grid-column:1/-1;position:static;max-height:none;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));border-top:1px solid var(--ln)}#app.pr{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#app{display:block}.side{position:static;max-height:none;padding:16px}.main{border:0;padding:16px;min-height:0}.top{position:static;padding:12px 16px}.rail{display:grid;grid-template-columns:minmax(0,1fr);padding:24px 16px}.it{min-width:120px}td,th{padding-inline:4px}.qty{width:56px}#client{padding:24px}.gap{display:none}#qsel{max-width:180px}.clt{padding:16px}}
+@media print{@page{size:letter;margin:14mm}body{background:#fff}.top,#app,#msg{display:none!important}#client,#client[hidden]{display:block;padding:0;margin:0;max-width:none;font-size:11px}#client .ce{margin-top:18px}#client td{padding:4px 0}tr,.eq,.fin,.ops{break-inside:avoid}#client h2,#client .sub{break-after:avoid}}
+@media(min-width:1181px){#app.ev{grid-template-columns:312px minmax(0,1fr) 328px}}
+#act{width:112px}.evrow{gap:0 8px;padding:0 8px}
+.scroll{position:relative}#tt{display:none;font:500 18px var(--sora)}
+@media(max-width:1180px){#tt{display:block}#app.ev{grid-template-columns:280px minmax(0,1fr)}#app.ev .rail{grid-column:1/-1}}
+@media(max-width:760px){.top{position:sticky;gap:8px}.top h1,.top>svg{display:none}#qsel{flex:1;max-width:none}.top .ck{font-size:0;gap:0}.top .ck::after{content:"Sin costos";font-size:13px;margin-left:8px}.main,.side{scroll-margin-top:160px}}
+@media print{.scroll{overflow:visible}}
+@media(max-width:760px){.top{position:static}#tt{position:fixed;inset:auto 0 0 0;padding:12px 16px;background:var(--s2);border-top:1px solid var(--ln);text-align:right}#tt::before{content:"Total con IVA";float:left;font:400 13px/24px Inter,sans-serif;color:var(--t2)}body{padding-bottom:56px}#msg{bottom:72px}}
+@media print{body{padding:0}}
+#client h2 small{margin-left:8px}.ce table{table-layout:fixed}.ce th:first-child{width:46%}
+@media print{:root{color-scheme:light}html{background:#fff}}
+#nube{font-size:12px;color:var(--t3)}.cerrado .top{display:none}#app.gate{display:grid;place-items:center;min-height:70vh;padding:24px}.gate section{max-width:440px}.gate p{color:var(--t2);margin:8px 0 16px}
+#app.gate{grid-template-columns:minmax(0,1fr)}
+.side,.rail{top:var(--top,61px);max-height:calc(100vh - var(--top,61px))}.main:not(.clt){min-height:calc(100vh - var(--top,61px))}
+.itw{display:flex;align-items:center;gap:12px}.th{flex:none;width:40px;min-height:36px;height:36px;padding:0;overflow:hidden;color:var(--t3);background:var(--s1)}.th img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}.fijo{width:112px}button.on{border-color:var(--ac)}.aviso{margin-top:12px;color:var(--ac);font-size:12px}.aviso:empty{display:none}
+dialog{width:min(480px,calc(100vw - 32px));background:var(--s1);color:var(--tx);border:1px solid var(--ln);border-radius:16px;padding:24px}dialog::backdrop{background:rgba(0,0,0,.6)}dialog>img{display:block;width:100%;max-height:280px;object-fit:contain;background:#fff;border-radius:8px;margin:16px 0}dialog p{color:var(--t2);font-size:13px;margin-bottom:12px}.vacia{display:grid;place-items:center;height:120px;margin:16px 0!important;border:1px dashed var(--ln);border-radius:8px}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;margin-top:16px}.fotos figure{margin:0;break-inside:avoid}.fotos img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain}.fotos figcaption{font-size:11px;color:#666;text-align:center;margin-top:4px}.evim{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:4px;margin-top:12px}
+#doc{width:168px}@media print{dialog{display:none!important}.fotos{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:760px){#doc,#act{flex:1;width:auto}.main .scroll td.it{min-width:148px}}
+.lbl{font-size:12px;color:var(--t3);margin-right:-4px}
+.par{display:flex;align-items:center;gap:12px}
+
+#app.co{display:block;max-width:1320px}#app.co .main{border:0}.cpv td{height:40px}.cpv tr.sel td{background:var(--s1)}.cpv .ghost{padding:0;color:var(--tx)}.cph{margin-top:32px}.cph p{font-size:13px;margin-top:4px}
+.cpt{grid-template-columns:repeat(3,auto 1fr);gap:8px 16px;max-width:900px;margin:16px 0 8px}.cpt dd{font-weight:500}.up{color:#e08a6a}.dn{color:#8fc59a}
+.cp td small{display:block;color:var(--t3);font-size:12px}.cpn{color:var(--t2);min-width:160px}.flags{display:flex;flex-wrap:wrap;gap:4px}
+.fl{font-weight:500;font-size:11px;padding:2px 8px;border-radius:12px;background:var(--s2);color:var(--t2);white-space:nowrap}.fl.falta,.fl.caro{background:rgba(224,138,106,.16);color:#e8a088}.fl.corta,.fl.revisar{background:rgba(200,168,75,.16);color:var(--ac)}.fl.barato{background:rgba(143,197,154,.14);color:#8fc59a}
+@media(max-width:760px){.cpt{grid-template-columns:auto 1fr}}
+/* Con el resumen abajo, la lista de eventos no se queda fija: se encimaría sobre él */
+@media(max-width:1180px){.side{position:static;max-height:none}}
+@media(max-width:760px){.seg:has([data-view]){max-width:100%;overflow-x:auto}.seg:has([data-view]) button{flex:none}}
+
+.sols{margin:32px 0}.sols input[type=date]{width:150px}.fl.falta{margin-left:8px}
+
+.itw .fj{min-height:28px;padding:0 10px;margin-left:auto;font-size:12px;color:var(--t3);background:none}.itw .fj[aria-pressed=true]{color:var(--ac);border-color:var(--ac)}.knobs>small{color:var(--t3);font-size:12px}
+@media(max-width:760px){.top .seg{flex-wrap:wrap}}
+.meta{display:grid;gap:4px;font-size:13px}.meta input{width:100%;font-weight:500}.meta small{color:var(--t3);font-size:12px}
+.vere{display:grid;grid-template-columns:auto minmax(260px,420px);gap:16px 64px;align-items:end;justify-content:start;margin:32px 0 16px}.vere span,.vere small{display:block;color:var(--t2)}.vere small{font-size:12px;color:var(--t3)}.vere strong{display:block;font:500 44px/1.15 var(--sora);letter-spacing:-.02em}.vere dl{margin:0;grid-template-columns:1fr auto}.vere dd{text-align:right}
+.vd{font-weight:500}.vl{margin:4px 0 32px}.gt{display:block;height:8px}.gb{display:block;height:100%;border-radius:2px;background:#8fc59a}.gb.mal{background:#e08a6a}
+.gc{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:760px}.gc li{display:grid;grid-template-columns:180px 1fr 190px;gap:16px;align-items:center}.gc b{font-weight:500;text-align:right}
+.gan{min-width:170px}.gan.gana{color:#8fc59a}.gan.pierde{color:#e08a6a;font-weight:500}.gan.incl,.gan.igual{color:var(--t3)}.gan .gt{height:4px;margin-top:4px}.cp tr.mal td{background:rgba(224,138,106,.08)}.cp th:nth-last-child(2),.cp td.gan{padding-left:24px}
+@media(max-width:760px){.vere{grid-template-columns:1fr}.gc li{grid-template-columns:1fr auto;gap:4px 12px}.gc .gt{grid-column:1/-1;grid-row:2}}
+.gan{white-space:nowrap}@media(max-width:760px){.top #qsel{min-width:0;max-width:100%}}
+.ivas{margin:24px 0 0}.fj[aria-pressed=true]{color:var(--ac);border-color:var(--ac)}.ivas+.vere{margin-top:16px}.tabs{width:max-content;max-width:100%;overflow-x:auto;margin:24px 0}.tabs button{flex:none}
+.can th small{display:block;max-width:120px;margin-left:auto;white-space:normal}.can th{vertical-align:bottom}.rid input[type=text]{width:100%;min-width:200px}.fl.rd-igual,.fl.rd-mejor,.fl.rd-equiv{background:rgba(143,197,154,.14);color:#8fc59a}.fl.rd-distinto,.fl.rd-menor,.fl.rd-falta{background:rgba(224,138,106,.16);color:#e8a088}.fl.rd-modelo{background:rgba(200,168,75,.16);color:var(--ac)}
+.ivas{align-items:center}.red{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--t2)}.ivas .red{margin-left:16px}@media(max-width:760px){.ivas .red{margin-left:0}}
+.vere{grid-template-columns:auto minmax(300px,460px)}@media(max-width:760px){.vere{grid-template-columns:1fr}}.cp tfoot th{text-align:right;font-weight:500;color:var(--t2);font-size:13px}.cp tfoot tr:first-child>*{border-top:2px solid var(--t3)}.cp tfoot tr:last-child>*{font-weight:600;color:var(--tx);font-size:15px}.ivas .red{margin-left:0}
+.fl.cortesia{background:rgba(143,197,154,.14);color:#8fc59a}
+.paqp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px;font-size:14px}.paqp input{width:144px;font-weight:600}.paqp small,.uni{color:var(--t3);font-size:12px;font-weight:400}.uni{display:block;font-family:Inter,sans-serif}.pk .cat input{width:128px;font-weight:600}.pk .cat th,.pk .cat td{vertical-align:middle}input.puesto{border-color:var(--ac)}
+@media(max-width:760px){.pk .cst{display:none}.pk .cat input{width:104px}.pk .main .scroll td.it{min-width:0}.pk .x{width:32px}.pk .x .ghost{padding:0 8px}.pk .qty{width:56px}.pk .main .scroll td,.pk .main .scroll th{padding-left:4px;padding-right:4px}}
+</style></head><body>
+<!-- Sin costos: se cargan del repo privado shift-data. Fuente en ~/dev/shift-calculadora -->
+<template id="logo"><svg viewBox="0 0 1125.13 1080.02" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#000" d="M1125.06,2.46s0,0,0,0V0H0v1080.02h21.25v-.07l412.21-1.16,529.12-4.5s0,0,0,0h.2s0-.02,0-.02c.07,0,.13,0,.2-.02,98.2-16.88,162.16-83.8,162.15-182.96l-.08-888.84ZM1106.43,467.27c0,.09,0,.18-.01.28-6.53,60.8-18.72,115.27-47.07,167.18-.07.12-.14.24-.23.35-104.18,135.23-271.11,166.73-392.6,311.63-.05.06-.11.12-.16.18-70.12,68.87-154.75,99.55-252.51,111.89H21.25V21.25h1084.28l.9,446.02ZM654.19,1002.6c62.16-54.15,121.78-113.4,192.06-156.77,49.21-30.36,101.05-56.35,149-88.77,45.1-30.49,79.67-69.67,102.28-119.51,1.12-2.47,4.81-1.56,4.69,1.14-4.46,96.29-78.96,167.65-167.61,205.29-73.2,31.08-139.9,67.36-206.04,116.1-24.46,18.03-46.81,33.9-71.64,46.55-2.59,1.32-4.93-2.13-2.74-4.04ZM703.1,1019.86c50.72-38.27,110.57-73.54,173.77-103l135.15-63c43.5-20.28,67.62-60.4,86.43-103.92,1.07-2.47,4.75-1.67,4.71,1.03-1.19,84.71-60.09,147.07-139.35,176.68l-258.36,96.49c-2.65.99-4.61-2.56-2.35-4.26ZM971.95,1018.72l-193.99,26.51c-2.94.4-3.94-3.79-1.13-4.76l200.89-68.97c58.21-19.98,100.35-57.14,125.43-114.04,1.09-2.48,4.81-1.58,4.7,1.12-3.27,77.75-54.42,149-135.9,160.14Z"/></svg></template>
+<header class="top"><svg viewBox="0 0 1125.13 1080.02" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="#000" d="M1125.06,2.46s0,0,0,0V0H0v1080.02h21.25v-.07l412.21-1.16,529.12-4.5s0,0,0,0h.2s0-.02,0-.02c.07,0,.13,0,.2-.02,98.2-16.88,162.16-83.8,162.15-182.96l-.08-888.84ZM1106.43,467.27c0,.09,0,.18-.01.28-6.53,60.8-18.72,115.27-47.07,167.18-.07.12-.14.24-.23.35-104.18,135.23-271.11,166.73-392.6,311.63-.05.06-.11.12-.16.18-70.12,68.87-154.75,99.55-252.51,111.89H21.25V21.25h1084.28l.9,446.02ZM654.19,1002.6c62.16-54.15,121.78-113.4,192.06-156.77,49.21-30.36,101.05-56.35,149-88.77,45.1-30.49,79.67-69.67,102.28-119.51,1.12-2.47,4.81-1.56,4.69,1.14-4.46,96.29-78.96,167.65-167.61,205.29-73.2,31.08-139.9,67.36-206.04,116.1-24.46,18.03-46.81,33.9-71.64,46.55-2.59,1.32-4.93-2.13-2.74-4.04ZM703.1,1019.86c50.72-38.27,110.57-73.54,173.77-103l135.15-63c43.5-20.28,67.62-60.4,86.43-103.92,1.07-2.47,4.75-1.67,4.71,1.03-1.19,84.71-60.09,147.07-139.35,176.68l-258.36,96.49c-2.65.99-4.61-2.56-2.35-4.26ZM971.95,1018.72l-193.99,26.51c-2.94.4-3.94-3.79-1.13-4.76l200.89-68.97c58.21-19.98,100.35-57.14,125.43-114.04,1.09-2.48,4.81-1.58,4.7,1.12-3.27,77.75-54.42,149-135.9,160.14Z"/></svg><h1>Cotización</h1><select id="qsel" aria-label="Cotización abierta"></select>
+<select id="act" aria-label="Archivo"><option value="">Archivo</option><option value="n">Nueva, vacía</option><option value="d">Duplicar esta</option><option value="r">Solicitud a proveedores (RFQ)</option><option value="e">Descargar respaldo</option><option value="i">Abrir respaldo</option><option value="x">Borrar esta</option><option value="l">Página en inglés</option></select><select id="doc" aria-label="Crear documento" hidden><option value="">Crear documento</option><option value="proposal">Propuesta</option><option value="add">Agregar a una propuesta</option><option value="invoice">Factura</option><option value="contract">Contrato</option><option value="rfq">Solicitud a proveedores (RFQ)</option></select><button type="button" id="mandar" class="pri" hidden>Mandar propuesta</button><input type="file" id="fbase" accept=".json,application/json" hidden><input type="file" id="file" accept=".json,application/json" hidden>
+<div class="seg" role="group" aria-label="Vista"><button type="button" data-view="pk">Paquetes</button><button type="button" data-view="ev">Eventos</button><button type="button" data-view="pr">Precios unitarios</button><button type="button" data-view="co">Comparativa</button><button type="button" data-view="cl">Cliente</button></div><span class="gap"></span><span id="nube" role="status"></span><b id="tt" aria-label="Total con impuesto"></b>
+<label class="ck"><input type="checkbox" id="cost">Ocultar costos</label>
+<span class="par"><span class="lbl">Cotización en</span><div class="seg" role="group" aria-label="Idioma de la cotización"><button type="button" data-ql="es" title="Idioma de la cotización">ES</button><button type="button" data-ql="en" title="Idioma de la cotización">EN</button></div></span>
+<div class="seg" role="group" aria-label="Moneda"><button type="button" data-cur="MXN">MXN</button><button type="button" data-cur="USD">USD</button></div>
+<div class="seg lvl" role="group" aria-label="Nivel"><button type="button" data-lvl="0">Media</button><button type="button" data-lvl="1">Media alta</button></div></header>
+<main id="app"></main><article id="client" hidden></article><dialog id="dlg"></dialog><input type="file" id="fimg" accept="image/*" hidden><div id="msg" role="status"></div>
+<script>
+
+// Datos sin costos ni clientes: pueden ir en la página pública. Los textos nacen en español; EN los traduce.
+const EN={
+'Iluminación':'Lighting','Audio':'Audio','DJ':'DJ','Estructura y energía':'Structure and power','Personal':'Crew','Traslado':'Transport','Personal y logística':'Crew and logistics',
+'UPLIGHT inalámbrico':'Wireless UPLIGHT','LED TUBE inalámbrico':'Wireless LED TUBE','PINSPOT inalámbrico':'Wireless PINSPOT','ELIPSOIDAL LED':'LED ELLIPSOIDAL','BLINDER LED':'LED BLINDER','STROBE LED':'LED STROBE','Consola de iluminación':'Lighting console','DMX inalámbrico y ruteo':'Wireless DMX and routing','Módulo de line array':'Line array module','Sub doble de 18"':'Dual 18" subwoofer','Reproductor Pioneer CDJ-3000':'Pioneer CDJ-3000 player','Mezcladora Pioneer DJM-V10':'Pioneer DJM-V10 mixer','Planta portátil de gasolina':'Portable gas generator','Jefe de equipo técnico':'Crew chief','Viáticos foráneos, por persona y día':'Out of town per diem, per person per day','Sub sencillo de 18"':'Single 18" subwoofer','Columna activa o satélite':'Powered column or satellite','Monitor activo de 12"':'Powered 12" monitor','Consola de audio digital':'Digital audio console','Mezcladora digital compacta':'Compact digital mixer','Micrófono inalámbrico de mano':'Wireless handheld microphone','Diadema con bodypack':'Headset with bodypack','Distribuidor con 2 antenas':'Antenna distribution with 2 antennas','Caja directa':'DI box','Computadora de playback':'Playback computer','Cableado y accesorios de audio':'Audio cabling and accessories','Controlador DDJ FLX10':'DDJ FLX10 controller','Cabina de DJ':'DJ booth','Base con tubo de 3 m':'Base with 3 m pipe','Tótem de truss con placa':'Truss totem with base plate','Fundas de lycra y protección de piso':'Lycra covers and floor protection','Carpa de 3 × 3 m para control':'3 × 3 m control tent','Planta de luz con operador y diésel':'Generator with operator and diesel','Centro de carga y acometida':'Power distribution and feeder','Operador de iluminación':'Lighting operator','Operador de audio':'Audio operator','Técnico, por jornada':'Technician, per shift','Stage hand, por jornada':'Stagehand, per shift','Camión de producción':'Production truck','Camioneta o van':'Van',
+'Cotización':'Quote','Cotización abierta':'Open quote','Archivo':'File','Nueva, vacía':'New, empty','Duplicar esta':'Duplicate this one','Descargar respaldo':'Download backup','Abrir respaldo':'Open backup','Borrar esta':'Delete this one','Página en inglés':'Página en español','Vista':'View','Paquetes':'Packages','Eventos':'Events','Precios unitarios':'Unit prices','Cliente':'Client','Ocultar costos':'Hide costs','Moneda':'Currency','Nivel':'Level','Media':'Mid','Media alta':'Mid high','Idioma de la cotización':'Quote language','Mandar propuesta':'Send proposal','Cotización en':'Quote in','Agregar a una propuesta':'Add to a proposal','Crear documento':'Create document','Propuesta':'Proposal','Factura':'Invoice','Contrato':'Contract','Total con impuesto':'Total with tax',
+'Agregar evento':'Add event','Evento vacío':'Empty event','Evento nuevo':'New event','Agrega un evento':'Add an event','Elige un tipo de evento en la lista. Llega con cantidades listas para editar.':'Choose an event type from the list. It comes with quantities ready to edit.','Sin nombre':'Untitled','Sede por confirmar':'Venue to be confirmed','Sede':'Venue','Fecha':'Date','Fecha por confirmar':'Date to be confirmed','Opcional':'Optional',' Opcional':' Optional','Duplicar':'Duplicate','Quitar':'Remove','Concepto':'Item','Cantidad':'Quantity','Costo':'Cost','Precio':'Price','Importe':'Amount','Agregar concepto':'Add item','Nombre del evento':'Event name','estimado':'estimate','precio fijo':'fixed price','Fijo':'Fixed','Centavos exactos':'Exact cents','Redondeado':'Rounded','A 5':'To 5','A 10':'To 10','Redondeo de precios':'Price rounding','Redondear a':'Round to','Precios':'Prices','Quiero ganar, en MXN':'I want to make, in MXN','Quiero ganar, en USD':'I want to make, in USD','Escribe la cantidad y el margen se acomoda solo.':'Type the amount and the margin adjusts by itself.','No alcanza. Lo más que puedes ganar es':'Not reachable. The most you can make is','Ganas':'You make','Si mueves el margen a mano, esto se apaga.':'If you move the margin by hand, this turns off.','Fijar':'Fix','El margen no lo mueve. Toca para soltarlo.':'The margin does not change it. Tap to release it.','Toca para que el margen no lo mueva.':'Tap so the margin does not change it.','No mueven al personal ni lo que marques como fijo.':'They do not change the crew or the items you mark as fixed.','Margen real de la cotización:':'Real margin of this quote:','Foto del evento':'Event photo',
+'Costo en MXN':'Cost in MXN','De dónde sale':'Source','Concepto nuevo':'New item','Nombre en inglés':'English name','Categoría':'Category','Costo media':'Mid cost','Costo media alta':'Mid high cost','Agregar':'Add','Concepto agregado':'Item added','Agregado por ti':'Added by you',
+'Resumen':'Summary','Costo esperado':'Expected cost','Colchón de imprevistos':'Contingency','Ganancia si usas todo el colchón':'Profit if you use all the contingency','Ganancia si no lo usas':'Profit if you do not use it','Reparto del subtotal entre costo, imprevistos y ganancia':'Subtotal split between cost, contingency and profit','Los dos niveles':'Both levels','Fuera del total: ':'Outside the total: ','Margen':'Margin','Imprevistos':'Contingency','Aumento de tarifas':'Rate increase','Descuento de proveedor':'Vendor discount','Se suma al costo antes del margen':'Added to the cost before the margin','Descuento al cliente %':'Client discount %','Descuento al cliente':'Client discount','Viajes y viáticos de SHIFT, MXN':'SHIFT travel and per diem, MXN','Viajes y viáticos de SHIFT':'SHIFT travel and per diem','Impuesto (IVA) %':'Tax (VAT) %','Pesos por dólar':'Pesos per dollar','Usar tipo de cambio de hoy':"Use today's exchange rate",'Hay conceptos con precio fijo y sin costo. La ganancia sale más alta de lo real. Escribe su costo en Precios unitarios.':'Some items have a fixed price and no cost. Profit looks higher than it is. Enter their cost in Unit prices.',
+'Nombre de la cotización':'Quote name','Invitados':'Guests','Vigencia en días':'Valid for, days','Mostrar precios unitarios':'Show unit prices','Mostrar imágenes':'Show images','Copiar texto':'Copy text','Guardar PDF':'Save PDF','Producción audiovisual':'Audiovisual production','Uso interno':'Internal use','Descuento':'Discount','Subtotal':'Subtotal','Total en dólares (USD)':'Total in US dollars (USD)','Total en pesos (MXN)':'Total in Mexican pesos (MXN)','Opcionales, sin IVA':'Options, before tax','Precio unitario':'Unit price','Incluye':'Includes','Personal técnico, montaje, operación, desmontaje y traslados':'Technical crew, setup, operation, strike and transport','Personal técnico, operación y traslados':'Technical crew, operation and transport','Personal general para carga, montaje, desmontaje y maniobras':'General labor for load in, setup, strike and load out','Personal general, carga, montaje, desmontaje, maniobras y logística':'General labor, load in, setup, strike, load out and logistics','Personal y traslados':'Crew and transport','Renta de equipo':'Equipment Rental','Descuento especial':'Special Discount','Mano de obra de montaje y desmontaje':'Setup & Strike Labor','Mano de obra de montaje y desmontaje %':'Setup & Strike Labor %','Mano de obra de montaje y desmontaje, para el staff':'Setup & strike labor, for the staff','Personal técnico':'Technical Crew','Transporte y logística':'Transportation & Logistics','Coordinación de producción':'Production Management','Coordinación de producción, MXN':'Production management, MXN','Incluida':'Included','Operadores, técnicos y ayudantes generales':'Operators, technicians and stagehands','Traslado de equipo y personal':'Equipment and crew transport','Total por evento':'Total by event','Suma de los eventos':'Sum of the events','Total (MXN)':'Grand Total (MXN)','Total (USD)':'Grand Total (USD)','Montaje, desmontaje y logística':'Setup, strike and logistics','Montaje y desmontaje':'Setup and strike','Montaje, desmontaje y logística %':'Setup, strike and logistics %','Montaje, desmontaje y logística, para el staff':'Setup, strike and logistics, for the staff','Propuesta Integral de Servicios':'Full Service Proposal',
+'Empieza con un paquete':'Start from a package','Pon los datos, elige el nivel o escribe tu precio, y edita las cantidades después. Los precios ya incluyen impuesto.':'Enter the details, choose a level or type your price, and edit the quantities later. Prices already include tax.','Fecha del primer día':'First day','Precio total, con IVA, en MXN':'Total price, with tax, in MXN','Precio total, con IVA, en USD':'Total price, with tax, in USD','Escribe el total que quieres cobrar. Los demás precios no cambian.':'Type the total you want to charge. The other prices do not change.','La suma es':'The sum is','Precio del paquete':'Package price','Precio de paquete':'Package price','Precio del evento completo':'Price for the whole event',', sin IVA':', before tax','Se reparte entre las partes de abajo. Bórralo para volver a los unitarios.':'It is split between the parts below. Clear it to go back to unit prices.','Los unitarios suman':'Unit prices add up to','Bórralo para volver a la suma.':'Clear it to go back to the sum.','Ajuste de paquete':'Package adjustment','Descuento de paquete':'Package discount','Paquete':'Package','Tus paquetes':'Your packages','Borrar paquete':'Delete package','Cotización nueva':'New quote','Servicios':'Services',
+'Imagen':'Image','Imagen genérica':'Generic image','Sin imagen':'No image','Subir una foto':'Upload a photo','Usar enlace':'Use link','Enlace de la imagen (https)':'Image link (https)','Listo':'Done','No hay imagen genérica para este concepto. Sube una foto o pega un enlace.':'There is no generic image for this item. Upload a photo or paste a link.','Si publicas una propuesta con esta imagen, cualquiera con el enlace la puede ver.':'If you publish a proposal with this image, anyone with the link can see it.',
+'Conecta tus costos':'Connect your costs','Los costos están en tu repo privado. Pega tu token de GitHub en Settings y vuelve a esta pestaña.':'Your costs are in your private repo. Paste your GitHub token in Settings and come back to this tab.','Ir a Settings':'Go to Settings','Abrir el Manager':'Open the Manager','Abrir archivo de costos':'Open cost file','Guardando':'Saving','Guardado':'Saved','Sin guardar en la nube':'Not saved to the cloud','Solo en este navegador':'Only in this browser',
+'No se pudo guardar en este navegador. Descarga un respaldo.':'Could not save in this browser. Download a backup.','No se pudo leer el tipo de cambio. Escríbelo a mano.':'Could not read the exchange rate. Enter it by hand.','No se pudo copiar':'Could not copy','Cotización copiada':'Quote copied','Cotización abierta en la calculadora':'Quote opened in the calculator','Paquete guardado':'Package saved','Ese archivo no es una cotización de esta calculadora':'That file is not a quote from this calculator','Ese archivo no tiene los costos de la calculadora':'That file does not have the calculator costs','Otra computadora cambió las cotizaciones. Descarga un respaldo y recarga la página.':'Another computer changed the quotes. Download a backup and reload the page.','No se pudo leer el repo privado. Revisa el token en Settings.':'Could not read the private repo. Check the token in Settings.','No se pudo leer esa imagen':'Could not read that image','El enlace debe empezar con https://':'The link must start with https://','Primero incluye al menos un evento':'Include at least one event first','Los precios fijos conservan su valor original.':'Fixed prices keep their original value.'};
+// Textos con datos adentro
+const ENP=[[/^Cantidad de (.+)$/,'Quantity of $1'],[/^Imagen de (.+)$/,'Image of $1'],[/^Precio de (.+)$/,'Price of $1'],[/^Quitar (.+)$/,'Remove $1'],[/^Incluir (.+)$/,'Include $1'],[/^Costo (Media alta|Media) de (.+)$/,'Cost of $2, $1'],[/^Total con IVA, en (.+)$/,'Total with tax, in $1'],[/^Precio de venta en (.+)$/,'Sale price in $1'],[/^IVA (.+)%$/,'VAT $1%'],[/^Montaje y desmontaje (.+)%$/,'Setup and strike $1%'],[/^Montaje, desmontaje y logística (.+)%$/,'Setup, strike and logistics $1%'],[/^Mano de obra de montaje y desmontaje (.+)%$/,'Setup & Strike Labor $1%'],[/^Ajustes de media$/,'Mid settings'],[/^Ajustes de media alta$/,'Mid high settings'],[/^Tipo de cambio: (.+), del (.+)$/,'Exchange rate: $1, from $2'],[/^Tus bodas anteriores: (.+) y (.+)$/,'Your past weddings: $1 and $2'],[/^De las tarifas de 2026 a la fecha del evento$/,'From 2026 rates to the event date'],[/^Precio por pieza y por día, sin IVA\. Los costos se escriben en pesos\. El precio de venta sale en (dólares|pesos)\.$/,(_,m)=>'Price per piece and per day, before tax. Costs are entered in pesos. The sale price is in '+(m==='pesos'?'pesos.':'dollars.')]];
+// Nombres de evento: cambian con el idioma de la cotización
+const EVN={'Ceremonia':'Ceremony','Ceremonia occidental':'Western ceremony','Cóctel':'Cocktail','Cóctel en jardín':'Garden cocktail','Cóctel exterior':'Outdoor cocktail','Recepción':'Reception','Recepción mediana':'Medium reception','Recepción grande':'Large reception','Sangeet, cena y pista':'Sangeet, dinner and dance floor','Ceremonia hindú':'Hindu ceremony','Luz para la ceremonia hindú':'Lighting for the Hindu ceremony','After party':'After party','Fiesta':'Party','Evento':'Event','Evento nuevo':'New event','Servicios':'Services','Cotización nueva':'New quote','DJ y luz básica':'DJ and basic lighting','Boda de un día, mediana':'One day wedding, medium','Boda de un día, grande':'One day wedding, large','Boda india de tres días':'Three day Indian wedding','Sangeet':'Sangeet','Evento corporativo':'Corporate event','Solo iluminación':'Lighting only','Solo audio':'Audio only'};
+// Foto genérica por equipo, en img/equipo/
+const IMG={beam:'beam',spot:'spot',wash:'wash',par:'par',uplight:'uplight',tube:'tube',pin:'pinspot',leko:'elip',batten:'batten',blinder:'blinder',strobe:'strobe',hazer:'hazer',lxcon:'lxconsole',la:'line',sub:'sub',col:'column',mon:'wedge',digi:'console',mic:'hand',dpa:'headset',ant:'ant',flx:'flx',tot:'totem',gen:'planta',sub1:'sub1',mix:'mix',di:'di',pc:'pc',cab:'cab',booth:'booth',base:'base',lycra:'lycra',carpa:'carpa',dist:'dist',dmx:'dmx',cdj:'cdj',djm:'djm',genp:'genp'};
+let lg='es';
+const tr=s=>{if(lg!=='en'||typeof s!=='string')return s;if(Object.hasOwn(EN,s))return EN[s];for(const[a,b]of ENP)if(a.test(s))return s.replace(a,b).replace(/Media alta$/,'mid high').replace(/Media$/,'mid');return s};
+const enIdioma=(l,f)=>{const p=lg;lg=l;try{return f()}finally{lg=p}};
+// También "Nombre, Cliente": se traduce el nombre más largo que coincide y el resto queda igual.
+const evn=(s,l)=>{let m='',t='';for(const p of Object.entries(EVN))for(const x of p)if((s===x||s.startsWith(x+', '))&&x.length>m.length){m=x;t=p[l==='en'?1:0]}return m?t+s.slice(m.length):s};
+// Nombre y descripción que ve el cliente en cada propuesta: [es, descripción, en, description]. Mínimos de la solicitud CDMX 2027.
+const DES={
+beam:['Cabeza móvil Beam','Haz cerrado de 250 W o más, con prisma y gobos. Crea efectos aéreos y energía en la pista.','Beam moving head','Tight beam, 250 W or higher, with prism and gobos. Creates aerial effects and energy on the dance floor.'],
+spot:['Cabeza móvil Spot','LED de 450 W o más, con zoom, gobos y mezcla de color CMY. Proyecta texturas y resalta momentos clave.','Spot moving head','450 W LED or higher, with zoom, gobos and CMY color mixing. Projects textures and highlights key moments.'],
+wash:['Cabeza móvil Wash','19 LED de 15 W RGBW o más, con zoom motorizado. Baña escenario, pista y muros con color uniforme.','Wash moving head','19 x 15 W RGBW LED or higher, with motorized zoom. Covers stage, dance floor and walls with even color.'],
+par:['Reflector PAR LED','14 LED de 20 W RGBW o más. Luz de color para escenario, muros y arquitectura.','LED PAR fixture','14 x 20 W RGBW LED or higher. Color light for stage, walls and architecture.'],
+uplight:['Uplight inalámbrico de batería','6 LED de 18 W RGBWA+UV, con hasta 8 horas de batería. Ilumina muros, columnas y árboles sin cables a la vista.','Wireless battery uplight','6 x 18 W RGBWA+UV LED, up to 8 hours of battery. Lights walls, columns and trees with no visible cables.'],
+tube:['Tubo LED inalámbrico','Tubo de 1 m con control por pixel y batería. Dibuja líneas de luz en barras, cabina y accesos.','Wireless LED tube','1 m tube with pixel control and battery. Draws lines of light on bars, DJ booth and entrances.'],
+pin:['Pinspot inalámbrico','Haz cerrado de luz blanca cálida, de batería. Destaca centros de mesa, flores y pastel.','Wireless pinspot','Tight warm white beam, battery powered. Highlights centerpieces, flowers and cake.'],
+leko:['Reflector elipsoidal LED','200 W o más, luz blanca cálida con lente de precisión. Ilumina rostros, discursos y ceremonia.','LED ellipsoidal spotlight','200 W or higher, warm white with a precision lens. Lights faces, speeches and ceremony.'],
+batten:['Barra LED por pixel','Barra de 1 m con 18 LED de 10 W RGBW. Crea cortinas de luz y fondos de color.','Pixel LED batten','1 m bar with 18 x 10 W RGBW LED. Creates curtains of light and color backdrops.'],
+blinder:['Blinder LED de audiencia','2 LED de 100 W en blanco cálido. Impacto de luz hacia los invitados en los momentos altos.','LED audience blinder','2 x 100 W warm white LED. Bursts of light toward the guests at the high points.'],
+strobe:['Estrobo LED de alta potencia','500 W o más, RGBW. Destellos sincronizados con la música.','High power LED strobe','500 W or higher, RGBW. Flashes synchronized with the music.'],
+hazer:['Máquina de neblina fina','Base agua, con ventilador. Hace visibles los haces de luz. Sujeta a la autorización del recinto y a su sistema contra incendios.','Haze machine','Water based, with fan. Makes the light beams visible. Subject to venue approval and its fire alarm system.'],
+lxcon:['Consola profesional de iluminación','Control de 4 universos DMX o más, con programación previa para cada momento del evento.','Professional lighting console','Control of 4 or more DMX universes, programmed in advance for each moment of the event.'],
+dmx:['Sistema DMX inalámbrico','Transmisores, cableado, montaje y cables de seguridad para todo el sistema de iluminación.','Wireless DMX system','Transmitters, cabling, mounting hardware and safety cables for the full lighting system.'],
+la:['Sistema line array activo','Módulos de alta definición que cubren de forma pareja a todos los invitados, con voz clara.','Powered line array system','High definition modules with even coverage for every guest and clear speech.'],
+sub:['Subwoofer doble de 18 pulgadas','Subwoofer activo de alto rendimiento. Graves profundos y con control para la pista de baile.','Dual 18 inch subwoofer','High output powered subwoofer. Deep, controlled bass for the dance floor.'],
+sub1:['Subwoofer de 18 pulgadas','Subwoofer activo. Refuerzo de graves para espacios medianos.','18 inch subwoofer','Powered subwoofer. Bass support for medium size spaces.'],
+col:['Bocina activa de columna','Perfil delgado y discreto. Sonido claro y parejo para ceremonia, cóctel y zonas satélite.','Powered column speaker','Slim, discreet profile. Clear, even sound for ceremony, cocktail and satellite areas.'],
+mon:['Monitor de escenario de 12 pulgadas','Bocina activa de referencia para DJ, músicos y presentadores.','12 inch stage monitor','Powered reference speaker for DJ, musicians and presenters.'],
+digi:['Consola digital de audio','Mezcla profesional con ecualización, efectos y escenas guardadas para cada evento.','Digital audio console','Professional mixing with EQ, effects and saved scenes for each event.'],
+mix:['Mezcladora digital compacta','Mezcla y control inalámbrico desde tablet, ideal para ceremonia y cóctel.','Compact digital mixer','Mixing with wireless tablet control, ideal for ceremony and cocktail.'],
+mic:['Micrófono inalámbrico de mano','Sistema digital profesional en banda UHF. Voz clara y sin interferencias para discursos y presentaciones.','Wireless handheld microphone','Professional digital system in the UHF band. Clear speech without interference for toasts and presentations.'],
+dpa:['Micrófono inalámbrico de diadema','Micrófono discreto de alta fidelidad con transmisor de cuerpo. Deja las manos libres al oficiante.','Wireless headset microphone','Discreet high fidelity microphone with bodypack transmitter. Keeps the officiant hands free.'],
+ant:['Sistema de distribución de antenas','Distribuidor con 2 antenas direccionales. Mantiene estable la señal de todos los micrófonos.','Antenna distribution system','Distribution unit with 2 directional antennas. Keeps every microphone signal stable.'],
+di:['Caja directa profesional','Conexión limpia y sin ruido para instrumentos y equipos de música.','Professional DI box','Clean, noise free connection for instruments and playback gear.'],
+pc:['Computadora de reproducción','Equipo dedicado a música y pistas del programa, operado por nuestro técnico.','Playback computer','Dedicated computer for music and show tracks, run by our technician.'],
+cab:['Cableado y accesorios de audio','Cableado profesional, bases y conectores, instalados con recorridos ordenados y protegidos.','Audio cabling and accessories','Professional cabling, stands and connectors, installed with clean and protected runs.'],
+flx:['Controlador Pioneer DJ DDJ FLX10','Controlador profesional de 4 canales, listo para el DJ del evento.','Pioneer DJ DDJ FLX10 controller','Professional 4 channel controller, ready for the event DJ.'],
+booth:['Cabina de DJ','Cabina con frente limpio y cableado oculto, integrada al diseño del evento.','DJ booth','Booth with a clean front and hidden cabling, matched to the event design.'],
+base:['Soporte vertical de 3 m','Base de acero con tubo de 3 m para elevar la iluminación sin tocar la arquitectura.','3 m vertical stand','Steel base with a 3 m pipe that raises the lighting without touching the architecture.'],
+tot:['Tótem de truss','Torre de truss de aluminio con placa base, autosoportada. Eleva la iluminación sin colgar nada del recinto. Ubicación final sujeta a la visita técnica.','Truss totem','Free standing aluminum truss tower with base plate. Raises the lighting with nothing hung from the venue. Final position subject to the site visit.'],
+lycra:['Fundas de lycra y protección de piso','Acabado limpio en estructuras y protección para los pisos del recinto.','Lycra covers and floor protection','Clean finish on structures and protection for the venue floors.'],
+carpa:['Carpa de control de 3 × 3 m','Protege del sol y la lluvia las consolas y a los operadores. Ubicación sujeta a la autorización del recinto.','3 × 3 m control tent','Protects consoles and operators from sun and rain. Location subject to venue approval.'],
+gen:['Planta de energía','Generador con operador y diésel incluidos, con energía independiente del recinto. Sujeto a las reglas del establecimiento: ubicación, horarios de entrada y salida, ruta de acceso y límite de ruido. Se confirma en la visita técnica.','Power generator','Generator with operator and diesel included, with power independent from the venue. Subject to the venue rules: location, load in and load out times, access route and noise limit. Confirmed at the site visit.'],
+cdj:['Reproductor Pioneer DJ CDJ-3000','Reproductor profesional de club con pantalla táctil y jog de alta precisión, estándar de los DJ de gira.','Pioneer DJ CDJ-3000 player','Professional club player with touch screen and high precision jog wheel, the touring DJ standard.'],
+djm:['Mezcladora Pioneer DJ DJM-V10','Mezcladora de club de 6 canales con ecualizador de 4 bandas y efectos, lista para el rider del DJ.','Pioneer DJ DJM-V10 mixer','6 channel club mixer with 4 band EQ and effects, ready for the DJ rider.'],
+genp:['Planta portátil','Generador de gasolina silencioso para recorridos y zonas sin toma de corriente, como el baraat. Sujeto a la ruta y a las reglas del lugar.','Portable generator','Quiet gas generator for processions and areas without power, such as the baraat. Subject to the route and venue rules.'],
+jefe:['Jefe de equipo técnico','Coordina al equipo en sitio durante montaje, evento y desmontaje.','Crew chief','Leads the crew on site during setup, show and strike.'],
+viat:['Viáticos foráneos del equipo','Hospedaje y alimentos del equipo técnico fuera de su ciudad.','Crew travel allowance','Lodging and meals for the crew away from home.'],
+dist:['Centro de distribución eléctrica','Tablero, acometida y protecciones para repartir la energía con seguridad. Sujeto a la revisión eléctrica del recinto.','Power distribution system','Distribution panel, feeder and protection to share power safely. Subject to the venue electrical check.']};
+// Si cambiaste el nombre en la calculadora, tu nombre gana y la descripción se queda
+const nd=(it,id)=>DES[id]&&(it.n===ITEMS[id]?.[1]||!ITEMS[id])?DES[id][lg==='en'?2:0]:nm(it);
+// Solo estas salen a la vista; en las demás el nombre basta. '~' = guardada pero oculta, se prende en Propuestas.
+const DON=new Set(['beam','spot','wash','hazer','la','tot','carpa','gen','dist']);
+const dd=id=>DES[id]?(DON.has(id)?'':'~')+DES[id][lg==='en'?3:1]:'';
+// Texto que lee el cliente, de un idioma al otro. Lo que no está en el catálogo se queda como lo escribiste.
+const FRASES=[['Precios en dólares estadounidenses (USD).','Prices in US dollars (USD).'],['Precios en pesos mexicanos (MXN).','Prices in Mexican pesos (MXN).'],['Sujeto a disponibilidad y a visita técnica.','Subject to availability and a site visit.'],['No incluye permisos ni cuotas de las sedes.','Venue permits and fees are not included.']];
+const REGLAS={en:[[/^IVA (.+)%$/,'VAT $1%'],[/^Montaje y desmontaje (.+)%$/,'Setup and strike $1%'],[/^Montaje, desmontaje y logística (.+)%$/,'Setup, strike and logistics $1%'],[/^Mano de obra de montaje y desmontaje (.+)%$/,'Setup & Strike Labor $1%'],[/Tipo de cambio de referencia: (\$[\d.]+) MXN por dólar\./,'Reference exchange rate: $1 MXN per dollar.'],[/Vigencia de (\d+) días\./,'Valid for $1 days.']],
+  es:[[/^(?:VAT|Tax) (.+)%$/,'IVA $1%'],[/^Setup and strike (.+)%$/,'Montaje y desmontaje $1%'],[/^Setup, strike and logistics (.+)%$/,'Montaje, desmontaje y logística $1%'],[/^Setup & Strike Labor (.+)%$/,'Mano de obra de montaje y desmontaje $1%'],[/Reference exchange rate: (\$[\d.]+) MXN per dollar\./,'Tipo de cambio de referencia: $1 MXN por dólar.'],[/Valid for (\d+) days\./,'Vigencia de $1 días.']]};
+const catalogo=(l,extra=[])=>{const en=l==='en',m=new Map(),par=(a,b)=>en?m.set(a,b):m.set(b,a);
+  for(const k of['Iluminación','Audio','DJ','Estructura y energía','Personal','Traslado','Personal y logística','Descuento','Servicios','Montaje y desmontaje','Personal técnico, montaje, operación, desmontaje y traslados','Personal técnico, operación y traslados','Personal general para carga, montaje, desmontaje y maniobras','Personal general, carga, montaje, desmontaje, maniobras y logística','Personal y traslados','Montaje, desmontaje y logística','Mano de obra de montaje y desmontaje','Renta de equipo','Descuento especial','Personal técnico','Transporte y logística','Coordinación de producción','Operadores, técnicos y ayudantes generales','Traslado de equipo y personal','Propuesta Integral de Servicios'])par(k,EN[k]);
+  for(const[a,b]of extra)par(a,b);
+  for(const[id,i]of Object.entries(typeof ITEMS==='undefined'?{}:ITEMS))if(DES[id])for(const v of[i[1],EN[i[1]]])if(v)m.set(v,DES[id][en?2:0]); // nombres de antes
+  for(const[a,b,c,d]of Object.values(DES)){par(a,c);par(b,d)}return m};
+const traducirCon=(m,l,s)=>{if(typeof s!=='string'||!s)return s;if(m.has(s))return m.get(s);
+  const li=/^(Eventos|Events): ([^\n]*)(\n[^]*)?$/.exec(s);if(li)return(l==='en'?'Events':'Eventos')+': '+li[2].split('; ').map(x=>evn(x,l)).join('; ')+(li[3]?'\n'+traducirCon(m,l,li[3].slice(1)):'');
+  let t=evn(s,l);for(const[a,b]of REGLAS[l==='en'?'en':'es'])t=t.replace(a,b);for(const[a,b]of FRASES)t=l==='en'?t.replace(a,b):t.replace(b,a);return t};
+
+// Dinero. Funciones puras: se prueban con test.mjs.
+const num=(v,min=0,max=1e9)=>{const n=parseFloat(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):min};
+const factor=L=>(1+L.ajuste/100)*(1-L.desc/100);                       // costo esperado contra tarifa
+// Redondeo de la cotización, Q.red: 5 (normal), 10, o 0 = centavos exactos
+const c2=n=>Math.round(+(n*100).toFixed(4))/100,paso=Q=>[0,5,10].includes(Q.red)?Q.red:5;
+const up5=(n,s=5)=>s?Math.ceil(+(n/s).toFixed(6))*s:c2(n);                // al múltiplo de arriba: 31 → 35, así nunca baja del margen
+const r5=(n,s=5)=>s?Math.round(+(n/s).toFixed(6))*s:c2(n);                // al múltiplo más cercano: 1,503.78 → 1,505
+const bruto=(cost,L)=>cost*factor(L)*(1+L.imp/100)/(1-L.margen/100),price=(cost,L)=>up5(bruto(cost,L));
+const fx=Q=>Q.cur==='USD'?Math.max(1,+Q.tc||1):1;                       // pesos por unidad de la moneda elegida
+const unitP=(cost,L,Q)=>up5(bruto(cost,L)/fx(Q),paso(Q));               // en la moneda elegida
+// Precio de un concepto. p: viene de un documento, no se toca. f: fijado por ti, {v:[media, media alta],cur}.
+// El personal nace fijo a su tarifa (costo sin margen ni ajustes); f===false lo suelta. Lo demás se calcula desde el costo.
+const persF=it=>it.cat==='Personal'&&!it.p&&it.f!==false,fijo=it=>!!(it.p||it.f||persF(it)),facI=(it,L)=>persF(it)?1:factor(L);
+const ip=(it,lv,Q)=>{const q=Q.cur==='USD'?'USD':'MXN',tc=Math.max(1,+Q.tc||1);
+  if(!it.p){if(it.f){const v=it.f.v[lv];return up5(it.f.cur===q?v:q==='USD'?v/tc:v*tc,paso(Q))}return persF(it)?up5(it.c[lv]/fx(Q),paso(Q)):unitP(it.c[lv],Q.lv[lv],Q)}
+  const{v,cur}=it.p;return cur===q?v:!paso(Q)?c2(q==='USD'?v/tc:v*tc):q==='USD'?Math.round(v/tc):r5(v*tc)};
+// Mano de obra de montaje y desmontaje: un cargo al final, % del subtotal de todos los eventos. Cubre a todo el staff.
+const setupPct=Q=>Q.setup??16;
+// Paquete: e.pk[categoría]={v,cur} es lo que cobras por toda esa parte del evento, sin IVA. Manda sobre los unitarios.
+const paqC=(e,c,Q)=>e.pk?.[c]?c2(metaEn(e.pk[c],Q)):null;
+const evCalc=(ev,Q,lv)=>{let c=0;const L=Q.lv[lv],uni={},cats={};
+  for(const[id,n]of Object.entries(ev.q)){const it=Q.items[id];if(!it||!(n>0))continue;c+=n*it.c[lv]*facI(it,L)/fx(Q);uni[it.cat]=(uni[it.cat]||0)+n*ip(it,lv,Q)}
+  let v=0;for(const k in uni)v+=cats[k]=paqC(ev,k,Q)??uni[k];
+  return{cost:c,sale:v,crew:cats.Personal||0,mov:cats.Traslado||0,cats,uni}};
+// Un solo precio para el evento: se reparte entre sus partes según lo que valen hoy. Lo que sobra del redondeo va a la más grande.
+const repartir=(ev,Q,lv,v)=>{const{cats,sale}=evCalc(ev,Q,lv),k=Object.keys(cats).sort((a,b)=>cats[b]-cats[a]),cur=Q.cur==='USD'?'USD':'MXN';if(!k.length)return;
+  const p=k.map((c,i)=>i?r5(sale?v*cats[c]/sale:0,paso(Q)):0);p[0]=c2(v-p.reduce((a,b)=>a+b,0));ev.pk=Object.fromEntries(k.map((c,i)=>[c,{v:p[i],cur}]))};
+const total=(Q,lv,evs=Q.ev.filter(e=>e.on))=>{const L=Q.lv[lv];let cost=0,sale=0,crew=0,mov=0;
+  for(const e of evs){const r=evCalc(e,Q,lv);cost+=r.cost;sale+=r.sale;crew+=r.crew;mov+=r.mov}
+  const tax=(Q.iva??16)/100,s=paso(Q),setup=Q.paq?Math.round(sale*setupPct(Q)/100):r5(sale*setupPct(Q)/100,s),pm=fx(Q)>1?r5((Q.pm||0)/fx(Q),s):s?Math.round(Q.pm||0):c2(Q.pm||0),tot=Q.paq?c2(metaEn(Q.paq,Q)):0,dto=tot?sale+pm+setup-c2(tot/(1+tax)):r5(sale*Q.dcli/100,s),neto=sale-dto+pm,sub=neto+setup,imp=cost*L.imp/100,gas=Q.gastos/fx(Q),net=neto-cost-gas; // el cargo paga al staff: no cuenta como ganancia
+  // Q.paq={v,cur}: precio del paquete escrito por ti, con IVA. Los unitarios no cambian; la diferencia va en dto (negativa si cobras más).
+  // Ahí el montaje va al peso, como lo calcula la propuesta, para que el total salga igual en los dos lados
+  return{paq:!!tot,cost,gas,sale,eq:sale-crew-mov,crew,mov,pm,dto,setup,sub,imp,iva:tot?tot-sub:sub*tax,tot:tot||sub*(1+tax),net,pct:neto?net/neto*100:0,netWorst:net-imp,pctWorst:neto?(net-imp)/neto*100:0}};
+// Fijar congela el precio que se ve hoy en los dos niveles. Soltar lo regresa al margen.
+const fijar=(it,Q)=>{if(fijo(it)){if(it.cat==='Personal')it.f=false;else delete it.f}else if(it.cat==='Personal')delete it.f;else it.f=ponF(it,Q)};
+const ponF=(it,Q,lv,v)=>({v:[0,1].map(l=>l===lv?up5(v,paso(Q)):ip(it,l,Q)),cur:Q.cur==='USD'?'USD':'MXN'});
+// Meta: cuánto quieres ganar, {v,cur} en el nivel. Busca el margen más bajo que la alcanza aunque uses todo el colchón.
+const MMAX=80,metaEn=(t,Q)=>{const q=Q.cur==='USD'?'USD':'MXN',tc=Math.max(1,+Q.tc||1);return t.cur===q?t.v:q==='USD'?t.v/tc:t.v*tc};
+const margenPara=(Q,lv)=>{const g=metaEn(Q.lv[lv].meta,Q),S=paso(Q)?10:1000,gana=d=>total({...Q,lv:Q.lv.map((l,i)=>i===lv?{...l,margen:d/S}:l)},lv).netWorst; // con centavos el margen se afina más
+  let a=0,b=MMAX*S;if(gana(b)<g-.5){const top=gana(b);while(a<b){const m=a+b>>1;gana(m)>=top?b=m:a=m+1}return a/S} // nada lo sube más: no infla el margen de gratis
+  while(a<b){const m=a+b>>1;gana(m)>=g-.5?b=m:a=m+1}return a/S};
+const aplicaMeta=Q=>Q.lv.forEach((l,i)=>{if(l.meta)l.margen=margenPara(Q,i)});
+// ── Compras: la cotización de un proveedor contra lo que necesita esta cotización. Todo en MXN, sin IVA ──
+// c={prov,cur,tc,lineas:[{t,id,n,p,d,ok,nota}]}. id: concepto de la cotización, o vacío si es un extra.
+const comparar=(Q,lv,c)=>{const L=Q.lv[lv],k=c.cur==='USD'?Math.max(1,+c.tc||+Q.tc||1):1,need={};
+  for(const e of Q.ev)if(e.on)for(const[id,n]of Object.entries(e.q))if(n>0&&Q.items[id]){const x=need[id]??={max:0,tot:0};x.max=Math.max(x.max,n);x.tot+=n}
+  const amt=l=>(+l.n||0)*(+l.p||0)*(+l.d||1)*k,known=l=>l.id&&Q.items[l.id];
+  const ids=[...new Set([...Object.keys(need),...c.lineas.filter(known).map(l=>l.id)])].sort((a,b)=>CAT.indexOf(Q.items[a].cat)-CAT.indexOf(Q.items[b].cat));
+  const rows=ids.map(id=>{const ls=c.lineas.filter(l=>l.id===id),nd=need[id]||{max:0,tot:0},exp=nd.tot*Q.items[id].c[lv]*facI(Q.items[id],L),a=ls.reduce((s,l)=>s+amt(l),0),n=ls.reduce((s,l)=>s+(+l.n||0),0);
+    const f=!nd.tot?['extra']:!ls.length?['falta']:[...(n<nd.max?['corta']:[]),...(a>exp*1.02?['caro']:a<exp*.98?['barato']:[])];
+    return{id,ls,need:nd,exp,amt:a,dif:ls.length&&nd.tot?a-exp:0,flags:[...f,...['revisar','cortesia'].filter(k=>ls.some(l=>l.ok===k))]}});
+  const extras=c.lineas.filter(l=>!known(l)).map(l=>({l,amt:amt(l)}));
+  const has=rows.filter(r=>r.ls.length&&r.need.tot);
+  return{rows,extras,tot:rows.reduce((s,r)=>s+r.amt,0)+extras.reduce((s,x)=>s+x.amt,0),exp:has.reduce((s,r)=>s+r.exp,0),cot:has.reduce((s,r)=>s+r.amt,0),
+    falta:rows.filter(r=>r.flags.includes('falta')),faltaExp:rows.filter(r=>r.flags.includes('falta')).reduce((s,r)=>s+r.exp,0)}};
+// Con precio de paquete, cada concepto lleva su parte. ponytail: si los unitarios suman 0 no hay cómo repartir y queda en el renglón de ajustes
+const parte=(e,c,Q,lv)=>{const p=paqC(e,c,Q);if(p==null)return 1;const u=evCalc(e,Q,lv).uni[c];return u?p/u:1};
+// Ganancia por concepto con este proveedor, en pesos. Lo que le falta se cuenta a tu costo esperado; cobrar $0 por algo que cuesta es pérdida.
+const ganancias=(Q,lv,R)=>R.rows.map(r=>{const v=Q.ev.reduce((s,e)=>s+(e.on&&e.q[r.id]>0?e.q[r.id]*ip(Q.items[r.id],lv,Q)*parte(e,Q.items[r.id].cat,Q,lv):0),0)*fx(Q),c=r.ls.length?r.amt:r.exp,g=v-c;
+  return{id:r.id,cat:Q.items[r.id].cat,v,c,g,e:Math.abs(g)<.5?(v<.5?'incl':'igual'):g<0?'pierde':'gana'}});
+// La cuenta con cada proveedor, con los totales como salen en las cotizaciones: IVA incluido en los dos lados.
+// g es la resta directa de esos totales. El montaje es para el staff y no cuenta como ganancia.
+const cuenta=(Q,T,r)=>{const k=fx(Q),t=(Q.iva??16)/100,c=r.tot+r.faltaExp,sub=T.sub*k,setup=T.setup*k*(1+t),gas=T.gas*k,cobra=T.tot*k,paga=c*(1+t);
+  return{sub,ivaC:cobra-sub,cobra,c,ivaP:c*t,paga,setup,gas,v:cobra-setup,g:cobra-paga-setup-gas}};
+// Días distintos, lo máximo en un evento y el total de piezas
+const usoDe=(Q,id)=>{const l=Q.ev.filter(e=>e.on&&e.q[id]>0);return{dias:new Set(l.map(e=>e.d||e.id)).size,max:Math.max(0,...l.map(e=>e.q[id])),tot:l.reduce((s,e)=>s+e.q[id],0)}};
+// Contra rider: compara los códigos de modelo (XR18, CDJ 3000, V-10). Sin código en alguno de los dos no se puede saber.
+const codigos=s=>s.toLowerCase().replace(/&/g,'').replace(/\b(?!de\b|con\b|y\b|o\b)([a-záéíóúñ]+)[\s-]+(?=\d)/g,'$1').replace(/(\d)\s+(m|kw|kva)\b/g,'$1$2').split(/[^a-z0-9áéíóúñ.]+/).filter(w=>/[a-z]/.test(w)&&/\d/.test(w));
+const cotejo=(a,b)=>{const x=codigos(a),y=codigos(b);return!x.length||!y.length?'modelo':x.some(c=>y.includes(c))?'igual':'distinto'};
+// Sus precios pasan a costo del nivel abierto, así el costo esperado queda igual a lo que cotizó.
+const usarCostos=(Q,lv,c)=>{let n=0;for(const r of comparar(Q,lv,c).rows)if(r.ls.length&&r.need.tot){Q.items[r.id].c[lv]=Math.round(r.amt/r.need.tot/facI(Q.items[r.id],Q.lv[lv]));n++}return n};
+
+const $=s=>document.querySelector(s);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else if(v===true)e.setAttribute(n,'');else if(v!==false&&v!=null)e.setAttribute(n,n==='aria-label'||n==='placeholder'||n==='title'?tr(v):v)}e.append(...k.filter(x=>x!=null).map(tr));return e};
+const fm=new Intl.NumberFormat('es-MX',{maximumFractionDigits:0}),fc=new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}),$$=n=>{const c=db&&Q()?.red===0,v=c?c2(n):Math.round(n);return(v<0?'−$':'$')+(c?fc:fm).format(Math.abs(v))},pc=n=>n.toFixed(1)+'%',nm=i=>lg==='en'&&i.en||tr(i.n);
+const pon=(e,...k)=>e.replaceChildren(...k.filter(x=>x!=null)); // replaceChildren escribe "null"
+let CAT=[],ITEMS={},TPL=[],DEF=null;
+const LV=['Media','Media alta'],KEY='shift-calc-v1',BKEY='shift-calc-base',uid=()=>Math.random().toString(36).slice(2,9),clone=x=>JSON.parse(JSON.stringify(x));
+const loc=()=>lg==='en'?'en-US':'es-MX';
+const fecha=d=>d?(s=>s[0].toUpperCase()+s.slice(1))(lg==='en'?new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):new Date(d+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(',','')):tr('Fecha por confirmar');
+const baseItems=()=>Object.fromEntries(Object.entries(ITEMS).map(([id,[cat,n,a,b,src,est]])=>[id,{cat,n,c:[a,b],src,est:!!est}]));
+const HORAS=[['in','Entrada'],['ok','Listos'],['out','Desmontaje']],MARGEN_MIN=25;
+const mkEv=t=>({id:uid(),n:t.n,d:t.d||'',v:t.v||'',opt:!!t.opt,on:!t.opt,q:{...t.q},...(t.im?{im:t.im}:{})});
+const mkQ=full=>({id:uid(),n:full?DEF.n:'Cotización nueva',cli:'',inv:full?DEF.inv:'',lvl:0,dcli:0,gastos:0,tc:DEF.tc,vig:15,iva:16,lang:'es',img:true,
+  lv:clone(DEF.lv),items:baseItems(),ev:full?TPL.map(mkEv):[]});
+const okQ=q=>q&&(!q.paq||Number.isFinite(q.paq.v))&&typeof q.n==='string'&&Array.isArray(q.ev)&&q.items&&Array.isArray(q.lv)&&q.lv.length===2&&q.lv.every(l=>l&&(!l.meta||Number.isFinite(l.meta.v)))&&q.ev.every(e=>e&&(!e.pk||Object.values(e.pk).every(x=>x&&Number.isFinite(x.v)))&&e.q&&typeof e.n==='string')&&Object.values(q.items).every(i=>i&&Array.isArray(i.c)&&i.c.length===2&&i.c.every(Number.isFinite)&&(!i.p||Number.isFinite(i.p.v))&&(!i.f||Array.isArray(i.f.v)&&i.f.v.length===2&&i.f.v.every(Number.isFinite)));
+let db;
+let view='ev',sel=null,showCost=true,unit=false,binds=[];
+const Q=()=>db.qs.find(q=>q.id===db.cur)||db.qs[0];
+const msg=t=>{$('#msg').textContent=tr(t);clearTimeout(msg.t);msg.t=setTimeout(()=>$('#msg').textContent='',5000)};
+const save=()=>{aplicaMeta(Q());db.ts=Date.now();push();avisa();try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem('shift-fx',Q().tc)}catch{msg('No se pudo guardar en este navegador. Descarga un respaldo.')}};
+const upd=()=>{save();binds.forEach(f=>f());tt();client()};
+const txt=(f,t='span',a={})=>{const e=h(t,a);const r=()=>{e.textContent=tr(f())};r();binds.push(r);return e};
+const nin=(label,get,set,a={})=>h('input',{type:'number',inputmode:'decimal',min:0,step:'any','aria-label':label,value:get(),oninput:e=>{set(num(e.target.value,0,+(a.max??1e7)));upd()},onblur:e=>{e.target.value=get()},onfocus:e=>e.target.select(),...a});
+const tin=(label,o,k,a={})=>h('input',{type:'text','aria-label':label,value:o[k]??'',oninput:e=>{o[k]=e.target.value;upd()},...a});
+const btn=(t,f,c='',a={})=>h('button',{type:'button',class:c,onclick:f,...a},t);
+
+const usd=()=>Q().cur==='USD',mon=()=>usd()?'USD':'MXN';
+const tt=()=>$('#tt').textContent=$$(total(Q(),Q().lvl).tot)+' '+mon();
+function head(){const q=Q();tt();estatico();
+  $('#qsel').replaceChildren(...db.qs.map(x=>h('option',{value:x.id,selected:x.id===q.id},x.n||'Sin nombre')));
+  for(const b of document.querySelectorAll('[data-ql]'))b.setAttribute('aria-pressed',b.dataset.ql===(q.lang||'es'));
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===view);
+  for(const b of document.querySelectorAll('[data-lvl]'))b.setAttribute('aria-pressed',+b.dataset.lvl===q.lvl);
+  for(const b of document.querySelectorAll('[data-cur]'))b.setAttribute('aria-pressed',b.dataset.cur===mon())}
+
+// Candado: lo fijo no se mueve con el margen ni con los otros ajustes. Su precio se puede escribir.
+const candado=it=>it.p?null:btn(fijo(it)?'Fijo':'Fijar',()=>{fijar(it,Q());save();render()},'fj',{'aria-pressed':String(fijo(it)),title:fijo(it)?'El margen no lo mueve. Toca para soltarlo.':'Toca para que el margen no lo mueva.'});
+const pin=(it,lv)=>{const g=()=>ip(it,lv,Q()),i=nin('Precio de '+nm(it),g,v=>{if(it.p)it.p={v,cur:mon()};else it.f=ponF(it,Q(),lv,v)},{class:'fijo'});binds.push(()=>{if(document.activeElement!==i)i.value=g()});return i};
+function side(){const q=Q();
+  return h('nav',{class:'side','aria-label':'Eventos'},
+    h('div',{class:'evs'},...q.ev.map(e=>h('div',{class:'evrow'+(e.id===sel?' on':'')+(e.on?'':' off')},
+      h('input',{type:'checkbox','aria-label':'Incluir '+e.n,checked:e.on,onchange:x=>{e.on=x.target.checked;save();render()}}),
+      h('button',{type:'button','aria-current':e.id===sel?'true':null,onclick:()=>{sel=e.id;render()}},h('span',{class:'en'},txt(()=>e.n||'Sin nombre')),h('span',{class:'em'},txt(()=>(e.opt?tr('Opcional')+'. ':'')+(e.v||tr('Sede por confirmar'))))),
+      txt(()=>$$(evCalc(e,q,q.lvl).sale),'span',{class:'ea'})))),
+    h('select',{'aria-label':'Agregar evento',onchange:x=>{const i=x.target.value;if(i==='')return;const l=q.ev.find(e=>e.id===sel)||q.ev.at(-1);const t=i==='v'?{n:'Evento nuevo',q:{}}:TPL[i];const e=mkEv({...t,n:evn(t.n,q.lang),opt:0,d:l?.d,v:l?.v});q.ev.push(e);sel=e.id;save();render()}},
+      h('option',{value:''},'Agregar evento'),...TPL.map((t,i)=>h('option',{value:i},evn(t.n,q.lang))),h('option',{value:'v'},'Evento vacío')))}
+
+// El listado sale en el idioma de la cotización, como lo lee el cliente
+const enQ=f=>document.createTextNode(enIdioma(Q().lang||'es',f)),nq=(it,id)=>enQ(()=>nd(it,id)),cq=c=>enQ(()=>tr(c)),nqs=(it,id)=>nq(it,id).data;
+// Precio de paquete, sin IVA: el de una parte del evento o el del evento completo. Vacío regresa a la suma de los unitarios.
+const pinP=(l,get,set,puesto)=>{const i=nin(l,get,set),r=()=>{if(document.activeElement!==i)i.value=get();i.classList.toggle('puesto',puesto())};r();binds.push(r);return i};
+function detail(paq){const q=Q(),e=q.ev.find(x=>x.id===sel);
+  if(!e)return h('section',{class:'main empty'},h('h2',{},'Agrega un evento'),h('p',{},'Elige un tipo de evento en la lista. Llega con cantidades listas para editar.'));
+  const free=Object.entries(q.items).filter(([id])=>!(id in e.q));
+  const rows=CAT.flatMap(c=>{const ids=Object.keys(q.items).filter(id=>id in e.q&&q.items[id].cat===c);if(!ids.length)return[];
+    const C=()=>evCalc(e,q,q.lvl),uni=()=>C().uni[c]||0;
+    if(paq)return[h('tr',{class:'cat'},h('th',{colspan:3,scope:'colgroup'},cq(c),txt(()=>paqC(e,c,q)==null?'':tr('Los unitarios suman')+' '+$$(uni()),'span',{class:'uni'})),
+        showCost?txt(()=>$$(ids.reduce((s,id)=>s+(e.q[id]||0)*q.items[id].c[q.lvl]*facI(q.items[id],q.lv[q.lvl]),0)/fx(q)),'td',{class:'n mut cst'}):null,
+        h('td',{class:'n'},pinP(tr('Precio del paquete')+': '+cq(c).data,()=>c2(C().cats[c]||0),v=>{const{[c]:_,...o}=e.pk||{};e.pk=v?{...o,[c]:{v,cur:mon()}}:o},()=>paqC(e,c,q)!=null)),h('td')),
+      ...ids.map(id=>{const it=q.items[id];return h('tr',{},h('td',{class:'it',colspan:2},h('div',{class:'itw'},thumb(it,id),h('span',{},nq(it,id)))),
+        h('td',{class:'n'},nin('Cantidad de '+nqs(it,id),()=>e.q[id],v=>e.q[id]=v,{class:'qty',max:9999})),showCost?h('td',{class:'cst'}):null,h('td'),h('td',{class:'x'},btn('×',()=>{delete e.q[id];save();render()},'ghost',{'aria-label':'Quitar '+nm(it)})))})];
+    return[h('tr',{class:'cat'},h('th',{colspan:showCost?5:4,scope:'colgroup'},cq(c),txt(()=>paqC(e,c,q)==null?'':'Precio de paquete','span',{class:'est'})),txt(()=>$$(C().cats[c]||0),'td',{class:'n'}),h('td')),
+      ...ids.map(id=>{const it=q.items[id];return h('tr',{},
+        h('td',{class:'it',colspan:2},h('div',{class:'itw'},thumb(it,id),h('span',{},nq(it,id),it.est?h('span',{class:'est'},'estimado'):null,it.p?h('span',{class:'est'},'precio fijo'):null),candado(it))),
+        h('td',{class:'n'},nin('Cantidad de '+nqs(it,id),()=>e.q[id],v=>e.q[id]=v,{class:'qty',max:9999})),
+        showCost?txt(()=>$$(it.c[q.lvl]/fx(q)),'td',{class:'n mut'}):null,
+        fijo(it)?h('td',{class:'n'},pin(it,q.lvl)):txt(()=>$$(ip(it,q.lvl,q)),'td',{class:'n'}),
+        txt(()=>$$((e.q[id]||0)*ip(it,q.lvl,q)),'td',{class:'n imp'}),
+        h('td',{class:'x'},btn('×',()=>{delete e.q[id];save();render()},'ghost',{'aria-label':'Quitar '+nm(it)})))})]});
+  return h('section',{class:'main'},
+    h('div',{class:'evh'},tin('Nombre del evento',e,'n',{class:'big'}),
+      h('div',{class:'evf'},h('input',{type:'date','aria-label':'Fecha',value:e.d,onchange:x=>{e.d=x.target.value;upd()}}),tin('Sede',e,'v',{placeholder:'Sede'}),
+        ...HORAS.map(([k,l])=>h('label',{class:'ck'},l,h('input',{type:'time',value:e.t?.[k]||'',onchange:x=>{e.t={...e.t,[k]:x.target.value};upd()}}))),
+        h('label',{class:'ck'},h('input',{type:'checkbox',checked:e.opt,onchange:x=>{e.opt=x.target.checked;upd()}}),'Opcional'),
+        btn('Foto del evento',()=>elegir(e,null,e.n),e.im?'on':''),
+        btn('Duplicar',()=>{const c={...clone(e),id:uid(),n:e.n+(q.lang==='en'?' (copy)':' (copia)')};q.ev.splice(q.ev.indexOf(e)+1,0,c);sel=c.id;save();render()}),
+        btn('Quitar',()=>{if(confirm(lg==='en'?'Remove “'+e.n+'” from this quote?':'¿Quitar “'+e.n+'” de esta cotización?')){q.ev.splice(q.ev.indexOf(e),1);sel=q.ev[0]?.id;save();render()}}))),
+    paq?h('label',{class:'paqp'},h('b',{},'Precio del evento completo'),pinP('Precio del evento completo',()=>c2(evCalc(e,q,q.lvl).sale),v=>{if(v)repartir(e,q,q.lvl,v);else delete e.pk},()=>!!Object.keys(e.pk||{}).length),txt(()=>mon()+tr(', sin IVA')+'. '+tr('Se reparte entre las partes de abajo. Bórralo para volver a los unitarios.'),'small')):null,
+    h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},h('th',{colspan:2},'Concepto'),h('th',{class:'n'},'Cantidad'),showCost?h('th',{class:'n cst'},'Costo'):null,...(paq?[h('th',{class:'n'},'Precio del paquete')]:[h('th',{class:'n'},'Precio'),h('th',{class:'n'},'Importe')]),h('th',{},h('span',{class:'sr'},'Quitar')))),h('tbody',{},...rows))),
+    h('select',{class:'add','aria-label':'Agregar concepto',onchange:x=>{if(x.target.value){e.q[x.target.value]=1;save();render()}}},h('option',{value:''},'Agregar concepto'),
+      ...CAT.map(c=>h('optgroup',{label:cq(c).data},...free.filter(([,i])=>i.cat===c).map(([id,i])=>h('option',{value:id},nq(i,id)))))))}
+
+function prices(){const q=Q(),nu={n:'',en:'',cat:CAT[0],a:0,b:0};
+  return h('section',{class:'main wide'},h('h2',{},'Precios unitarios'),
+    h('p',{class:'lead'},'Precio por pieza y por día, sin IVA. Los costos se escriben en pesos. El precio de venta sale en '+(usd()?'dólares.':'pesos.')),
+    h('div',{class:'scroll'},h('table',{class:'pr'},h('thead',{},
+      h('tr',{},h('th',{rowspan:2},'Concepto'),showCost?h('th',{colspan:2,class:'c'},'Costo en MXN'):null,h('th',{colspan:2,class:'c'},'Precio de venta en '+mon()),showCost?h('th',{rowspan:2},'De dónde sale'):null),
+      h('tr',{},...(showCost?LV:[]).map(l=>h('th',{class:'n'},l)),...LV.map(l=>h('th',{class:'n'},l)))),
+      h('tbody',{},...CAT.flatMap(c=>[h('tr',{class:'cat'},h('th',{colspan:showCost?6:3,scope:'colgroup'},cq(c))),...Object.entries(q.items).filter(([,i])=>i.cat===c).map(([id,i])=>h('tr',{},
+        h('td',{class:'it'},h('div',{class:'itw'},thumb(i,id),h('span',{},nq(i,id),i.est?h('span',{class:'est'},'estimado'):null,i.p?h('span',{class:'est'},'precio fijo'):null),candado(i))),
+        ...(showCost?[0,1]:[]).map(k=>h('td',{class:'n'},nin('Costo '+LV[k]+' de '+nm(i),()=>i.c[k],v=>i.c[k]=v))),
+        ...[0,1].map(k=>!i.p&&fijo(i)?h('td',{class:'n'},pin(i,k)):txt(()=>$$(ip(i,k,q)),'td',{class:'n imp'})),
+        showCost?h('td',{class:'src'},i.src):null))])))),
+    showCost?h('form',{class:'nuevo',onsubmit:x=>{x.preventDefault();if(!nu.n.trim())return;q.items['x'+uid()]={cat:nu.cat,n:nu.n.trim(),en:nu.en.trim(),c:[nu.a,nu.b||nu.a],src:'Agregado por ti',est:false};save();render();msg('Concepto agregado')}},
+      h('label',{},'Concepto nuevo',tin('Concepto nuevo',nu,'n',{required:true})),h('label',{},'Nombre en inglés',tin('Nombre en inglés',nu,'en')),
+      h('label',{},'Categoría',h('select',{onchange:x=>nu.cat=x.target.value},...CAT.map(c=>h('option',{value:c},c)))),
+      h('label',{},'Costo media',nin('Costo media',()=>nu.a,v=>nu.a=v)),h('label',{},'Costo media alta',nin('Costo media alta',()=>nu.b,v=>nu.b=v)),
+      h('button',{type:'submit'},'Agregar')):null)}
+
+// Precio total de la cotización: manda lo último que escribas, este precio, la meta de ganancia o el descuento
+const precioPaq=q=>{const g=()=>q.paq?c2(metaEn(q.paq,q)):'',t='Precio total, con IVA, en '+mon(),i=nin(t,g,v=>{if(v){q.paq={v,cur:mon()};q.lv.forEach(l=>delete l.meta)}else delete q.paq},{placeholder:'0'});binds.push(()=>{if(document.activeElement!==i)i.value=g()});
+  return h('label',{class:'meta'},h('span',{},t),i,txt(()=>{const T=total(q,q.lvl);return!T.paq?tr('Escribe el total que quieres cobrar. Los demás precios no cambian.'):tr('La suma es')+' '+$$(total({...q,paq:null},q.lvl).tot)+'. '+(Math.abs(T.dto)<.5?'':tr(difL(T))+': '+$$(Math.abs(T.dto))+(lg==='en'?', before tax. ':', sin IVA. '))+tr('Bórralo para volver a la suma.')},'small'))};
+const redondeo=q=>{const p=paso(q),pon=v=>()=>{q.red=v;save();render()},b=(t,on,v)=>btn(t,pon(v),'',{'aria-pressed':String(on)});
+  return h('div',{class:'red'},h('span',{},'Precios'),h('div',{class:'seg',role:'group','aria-label':'Redondeo de precios'},b('Centavos exactos',!p,0),b('Redondeado',!!p,p||5)),
+    p?h('div',{class:'seg',role:'group','aria-label':'Redondear a'},b('A 5',p===5,5),b('A 10',p===10,10)):null)};
+function rail(){const q=Q(),T=()=>total(q,q.lvl),L=()=>q.lv[q.lvl];
+  const knob=(l,k,max,hint)=>{const o=h('output');const r=h('input',{type:'range',min:0,max,step:k==='margen'?.1:1,value:L()[k],'aria-label':l,oninput:e=>{if(k==='margen')delete L().meta;L()[k]=num(e.target.value,0,max);upd()}});
+    binds.push(()=>{o.textContent=L()[k].toFixed(k==='margen'?1:0)+'%';r.value=L()[k]});o.textContent=L()[k].toFixed(k==='margen'?1:0)+'%';return h('label',{class:'knob'},h('span',{},l),o,r,h('small',{},hint))};
+  const meta=()=>{const g=()=>L().meta?Math.round(metaEn(L().meta,q)):'',i=nin('Quiero ganar, en '+mon(),g,v=>{if(v){L().meta={v,cur:mon()};delete q.paq}else delete L().meta},{placeholder:'0'});binds.push(()=>{if(document.activeElement!==i)i.value=g()});
+    return h('label',{class:'meta'},h('span',{},'Quiero ganar, en '+mon()),i,txt(()=>{const m=L().meta,w=T().netWorst;return!m?tr('Escribe la cantidad y el margen se acomoda solo.'):w<metaEn(m,q)-.5?tr('No alcanza. Lo más que puedes ganar es')+' '+$$(w)+'.':tr('Ganas')+' '+$$(w)+'. '+tr('Si mueves el margen a mano, esto se apaga.')},'small'))};
+  const seg=(c,f)=>{const s=h('i',{class:c});const r=()=>{s.style.flexGrow=Math.max(0,f())};r();binds.push(r);return s};
+  const opt=q.ev.filter(e=>!e.on);
+  return h('aside',{class:'rail','aria-label':'Resumen'},
+    h('div',{class:'tot'},h('span',{},'Total con IVA, en '+mon()),txt(()=>$$(T().tot),'strong'),txt(()=>'Subtotal '+$$(T().sub)+(lg==='en'?'. Tax ':'. IVA ')+$$(T().iva)+(lg==='en'?'. In ':'. En ')+(usd()?'pesos':lg==='en'?'dollars':'dólares')+': '+$$(total({...q,cur:usd()?'MXN':'USD'},q.lvl).tot)+(usd()?' MXN':' USD'),'small')),
+    showCost?h('div',{class:'peso'},h('div',{class:'bar',role:'img','aria-label':'Reparto del subtotal entre costo, imprevistos y ganancia'},seg('co',()=>T().cost+T().gas),seg('im',()=>T().imp),seg('ma',()=>T().netWorst)),
+      h('dl',{},h('dt',{class:'co'},'Costo esperado'),txt(()=>$$(T().cost+T().gas),'dd'),h('dt',{class:'im'},'Colchón de imprevistos'),txt(()=>$$(T().imp),'dd'),h('dt',{class:'ma'},'Ganancia si usas todo el colchón'),txt(()=>$$(T().netWorst)+' · '+pc(T().pctWorst),'dd'),h('dt',{},'Ganancia si no lo usas'),txt(()=>$$(T().net)+' · '+pc(T().pct),'dd'),h('dt',{},'Mano de obra de montaje y desmontaje, para el staff'),txt(()=>$$(T().setup),'dd')),
+      txt(()=>T().sale&&T().pct<MARGEN_MIN?tr('Margen bajo:')+' '+pc(T().pct)+'. '+tr(DEF.h[0])+'.':'','p',{class:'aviso'}),
+      txt(()=>q.ev.some(e=>e.on&&Object.keys(e.q).some(id=>q.items[id]?.p&&!q.items[id].c[q.lvl]))?'Hay conceptos con precio fijo y sin costo. La ganancia sale más alta de lo real. Escribe su costo en Precios unitarios.':'','p',{class:'aviso'})):null,
+    h('div',{class:'cmp'},h('h3',{},'Los dos niveles'),...LV.map((l,i)=>h('button',{type:'button','aria-pressed':String(q.lvl===i),onclick:()=>{q.lvl=i;save();render()}},l,txt(()=>$$(total({...q,paq:null},i).tot)))),precioPaq(q),
+      opt.length?h('p',{},'Fuera del total: ',txt(()=>opt.map(e=>e.n+' '+$$(evCalc(e,q,q.lvl).sale)).join(', ')+(lg==='en'?', before tax':', sin IVA'))):null),
+    showCost?h('div',{class:'knobs'},h('h3',{},'Ajustes de '+LV[q.lvl].toLowerCase()),txt(()=>tr('No mueven al personal ni lo que marques como fijo.')+' '+tr('Margen real de la cotización:')+' '+pc(T().pct),'small'),
+      meta(),knob('Margen','margen',MMAX,DEF.h[0]),knob('Imprevistos','imp',30,'Se suma al costo antes del margen'),
+      knob('Aumento de tarifas','ajuste',25,DEF.h[1]),knob('Descuento de proveedor','desc',35,DEF.h[2])):null,
+    h('div',{class:'mini'},redondeo(q),h('label',{},'Mano de obra de montaje y desmontaje %',nin('Mano de obra de montaje y desmontaje %',()=>setupPct(q),v=>q.setup=v,{max:100})),h('label',{},'Descuento al cliente %',nin('Descuento al cliente',()=>q.dcli,v=>{q.dcli=v;delete q.paq},{max:90})),
+      h('label',{},'Coordinación de producción, MXN',nin('Coordinación de producción, MXN',()=>q.pm||0,v=>q.pm=v)),showCost?h('label',{},'Viajes y viáticos de SHIFT, MXN',nin('Viajes y viáticos de SHIFT',()=>q.gastos,v=>q.gastos=v)):null,h('label',{},'Impuesto (IVA) %',nin('Impuesto (IVA) %',()=>q.iva??16,v=>q.iva=v,{max:50})),h('label',{},'Pesos por dólar',nin('Pesos por dólar',()=>q.tc,v=>q.tc=v,{max:100})),btn('Usar tipo de cambio de hoy',hoy)))}
+
+async function hoy(){const q=Q();try{const r=await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN');const j=await r.json(),v=j.rates.MXN;if(!r.ok||!(v>5&&v<100))throw 0;q.tc=Math.round(v*100)/100;save();render();msg('Tipo de cambio: $'+q.tc.toFixed(2)+', del '+j.date)}catch{msg('No se pudo leer el tipo de cambio. Escríbelo a mano.')}}
+const notas=q=>lg==='en'?`${usd()?'Prices in US dollars (USD). Reference exchange rate: $'+(+q.tc).toFixed(2)+' MXN per dollar.':'Prices in Mexican pesos (MXN).'} Valid for ${q.vig} days. Subject to availability and a site visit. Venue permits and fees are not included.`
+  :`${usd()?'Precios en dólares estadounidenses (USD). Tipo de cambio de referencia: $'+(+q.tc).toFixed(2)+' MXN por dólar.':'Precios en pesos mexicanos (MXN).'} Vigencia de ${q.vig} días. Sujeto a disponibilidad y a visita técnica. No incluye permisos ni cuotas de las sedes.`;
+const persT=q=>setupPct(q)?'Personal técnico, operación y traslados':'Personal técnico, montaje, operación, desmontaje y traslados';
+// Resumen por concepto, igual en pantalla y en texto. El descuento solo sale si existe
+const difL=T=>!T.paq?'Descuento especial':T.dto<0?'Ajuste de paquete':'Descuento de paquete';
+const conceptos=T=>[['Renta de equipo',T.eq],...(Math.abs(T.dto)>.004?[[difL(T),-T.dto]]:[]),...(T.setup?[['Mano de obra de montaje y desmontaje',T.setup]]:[]),...(T.crew?[['Personal técnico',T.crew]]:[]),...(T.mov?[['Transporte y logística',T.mov]]:[]),['Coordinación de producción',T.pm]];
+const monto=(n,v)=>n==='Coordinación de producción'&&!v?tr('Incluida'):$$(v);
+const ivaL=q=>tr('IVA '+(q.iva??16)+'%');
+const texto=()=>enIdioma(Q().lang||'es',()=>{const q=Q(),T=total(q,q.lvl),m=' '+mon(),P=e=>$$(evCalc(e,q,q.lvl).sale)+m,on=q.ev.filter(e=>e.on),off=q.ev.filter(e=>!e.on&&e.opt);
+  return[q.n,...(q.cli?[(lg==='en'?'For ':'Para ')+q.cli]:[]),'',...on.map(e=>e.n+(e.v?', '+e.v:'')+': '+P(e)),'',...conceptos(T).map(([n,v])=>tr(n)+': '+monto(n,v)+(v?m:'')),'','Subtotal: '+$$(T.sub)+m,...(T.iva?[ivaL(q)+': '+$$(T.iva)+m]:[]),'Total: '+$$(T.tot)+m,...(off.length?['',tr('Opcionales, sin IVA'),...off.map(e=>e.n+': '+P(e))]:[]),'',notas(q)].join('\n')});
+async function copiar(){try{await navigator.clipboard.writeText(texto())}catch{const t=h('textarea');t.value=texto();document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();if(!ok)return msg('No se pudo copiar')}msg('Cotización copiada')}
+const client=()=>enIdioma(Q().lang||'es',cliente);
+function cliente(){const q=Q(),T=total(q,q.lvl),on=q.ev.filter(e=>e.on),off=q.ev.filter(e=>!e.on&&e.opt);
+  const eq=e=>CAT.slice(0,4).map(c=>[c,Object.keys(q.items).filter(id=>e.q[id]&&q.items[id].cat===c)]).filter(x=>x[1].length);
+  const rows=e=>unit?h('table',{},h('thead',{},h('tr',{},h('th',{},'Concepto'),h('th',{class:'n'},'Cantidad'),h('th',{class:'n'},'Precio unitario'),h('th',{class:'n'},'Importe'))),h('tbody',{},...CAT.flatMap(c=>{const k=paqC(e,c,q),l=Object.keys(q.items).filter(id=>e.q[id]&&q.items[id].cat===c);return[...l.map(id=>{const p=ip(q.items[id],q.lvl,q);return h('tr',{},h('td',{},nd(q.items[id],id),DON.has(id)?h('small',{},dd(id)):null),h('td',{class:'n'},fm.format(e.q[id])),h('td',{class:'n'},k==null?$$(p):''),h('td',{class:'n'},k==null?$$(p*e.q[id]):''))}),...(k!=null&&l.length?[h('tr',{},h('td',{colspan:3},h('b',{},tr('Paquete')+': '+tr(c))),h('td',{class:'n'},$$(k)))]:[])]})))
+    :h('div',{class:'eq'},...eq(e).map(([c,ids])=>h('p',{},h('b',{},c),ids.map(id=>fm.format(e.q[id])+' '+nd(q.items[id],id)).join(', '))),h('p',{},h('b',{},'Incluye'),persT(q)));
+  const line=(a,b,c)=>h('tr',{class:c},h('td',{},a),h('td',{class:'n'},b));
+  pon($('#client'),
+    h('header',{},LOGO(),h('div',{},h('b',{},'SHIFT Events'),h('span',{},'Producción audiovisual')),h('p',{},unit?'Uso interno':'Cotización',h('br'),new Date().toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}))),
+    h('h1',{},q.n||'Cotización'),h('p',{class:'sub'},[q.cli&&(lg==='en'?'For ':'Para ')+q.cli,q.inv&&q.inv+(lg==='en'?' guests':' invitados'),unit&&tr('Nivel')+' '+tr(LV[q.lvl]).toLowerCase()].filter(Boolean).join('. ')),
+    h('table',{class:'sum'},h('tbody',{},...on.map(e=>{const p=evCalc(e,q,q.lvl).sale;return line(h('span',{},h('b',{},e.n),h('small',{},[fecha(e.d),e.v].filter(Boolean).join('. '))),$$(p))}),
+      line('Suma de los eventos',$$(T.sale),'s'))),
+    h('table',{class:'sum'},h('tbody',{},...conceptos(T).map(([n,v])=>line(n,monto(n,v))),line('Subtotal',$$(T.sub),'s'),T.iva?line(ivaL(q),$$(T.iva)):null,line(usd()?'Total (USD)':'Total (MXN)',$$(T.tot),'t'))),
+    off.length?h('div',{class:'ops'},h('h2',{},'Opcionales, sin IVA'),h('table',{class:'sum'},h('tbody',{},...off.map(e=>line(e.n,$$(evCalc(e,q,q.lvl).sale)))))):null,
+    ...[...on,...off].map(e=>h('section',{class:'ce'},h('h2',{},e.n,e.on?null:h('small',{},' Opcional')),h('p',{class:'sub'},[fecha(e.d),e.v].filter(Boolean).join('. ')),q.img!==false&&imSrc(e)?h('img',{class:'evim',src:imSrc(e),alt:''}):null,rows(e),q.img!==false?fotos(e):null)),
+    h('p',{class:'fin'},notas(q)))}
+const fotos=e=>{const q=Q(),l=conFoto(e).map(id=>h('figure',{},h('img',{src:imSrc(q.items[id],id),alt:''}),h('figcaption',{},nd(q.items[id],id))));return l.length?h('div',{class:'fotos'},...l):null};
+document.querySelectorAll('[data-cur]').forEach(b=>b.onclick=()=>{Q().cur=b.dataset.cur;save();render()});
+const LOGO=()=>{const t=$('#logo').content.firstElementChild;return t.cloneNode(true)};
+
+function render(){binds=[];const q=Q();aplicaMeta(q);if(!q.ev.some(e=>e.id===sel))sel=(q.ev.find(e=>e.n==='Recepción grande')||q.ev[0])?.id;head();
+  const a=$('#app'),y=scrollY;a.className=view==='pk'?'ev pk':view;document.documentElement.lang=lg;
+  a.replaceChildren(...(view==='ev'?[side(),detail(),rail()]:view==='pr'?[prices(),rail()]:view==='pk'?[side(),detail(true),rail()]:view==='co'?[compras()]:[h('div',{class:'main wide clt'},h('div',{class:'cf'},
+     h('label',{},'Nombre de la cotización',tin('Nombre de la cotización',q,'n',{onblur:head})),h('label',{},'Cliente',tin('Cliente',q,'cli')),h('label',{},'Invitados',tin('Invitados',q,'inv')),h('label',{},'Vigencia en días',nin('Vigencia en días',()=>q.vig,v=>q.vig=v,{max:365})),
+     h('label',{class:'ck'},h('input',{type:'checkbox',checked:unit,onchange:e=>{unit=e.target.checked;client()}}),'Mostrar precios unitarios'),h('label',{class:'ck'},h('input',{type:'checkbox',checked:q.img!==false,onchange:e=>{q.img=e.target.checked;upd()}}),'Mostrar imágenes'),btn('Copiar texto',copiar),btn('Guardar PDF',()=>print(),'pri')))]));
+  $('#client').hidden=view!=='cl';client();scrollTo(0,y)}
+
+const dl=(name,s)=>{const u=URL.createObjectURL(new Blob([s],{type:'application/json'}));h('a',{href:u,download:name}).click();setTimeout(()=>URL.revokeObjectURL(u),1e3)};
+const add=q=>{db.qs.push(q);db.cur=q.id;sel=null;save();render()};
+const ACT={n:()=>{view='ev';add(heredar(mkQ(0)))},l:()=>parent!==window&&parent.setUiLang?parent.setUiLang(lg==='en'?'es':'en'):idioma(lg==='en'?'es':'en'),d:()=>add({...clone(Q()),id:uid(),n:Q().n+(Q().lang==='en'?' (copy)':' (copia)')}),
+  x:()=>{if(confirm(lg==='en'?'Delete “'+Q().n+'”? This cannot be undone.':'¿Borrar “'+Q().n+'”? No se puede deshacer.')){db.qs=db.qs.filter(q=>q!==Q());if(!db.qs.length)db.qs.push(mkQ(0));db.cur=db.qs[0].id;sel=null;save();render()}},
+  e:()=>dl('SHIFT cotización '+Q().n.replace(/[^\p{L}\p{N} ]/gu,'')+'.json',JSON.stringify(Q(),null,1)),i:()=>$('#file').click()};
+$('#act').onchange=e=>{const f=ACT[e.target.value];e.target.value='';f&&f()};
+$('#file').onchange=async e=>{try{const q=JSON.parse(await e.target.files[0].text());if(!okQ(q))throw 0;add({...q,id:uid()});msg('Cotización abierta')}catch{msg('Ese archivo no es una cotización de esta calculadora')}e.target.value=''};
+$('#qsel').onchange=e=>{db.cur=e.target.value;sel=null;save();render()};
+$('#cost').onchange=e=>{showCost=!e.target.checked;render()};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;render()});
+document.querySelectorAll('[data-lvl]').forEach(b=>b.onclick=()=>{Q().lvl=+b.dataset.lvl;save();render()});
+
+// ── Datos privados: costos y cotizaciones viven en el repo privado, nunca en esta página ──
+const API='https://api.github.com/repos/produccion-cmd/shift-data/contents/',FQ='calculadora_cotizaciones.json',FB='calculadora_base.json';
+const EMB=window.BASE||null,tok=()=>EMB?null:sessionStorage.getItem('shift-gh-token');
+const HD=()=>({Authorization:'token '+tok(),Accept:'application/vnd.github+json'});
+const b64=s=>btoa(Array.from(new TextEncoder().encode(s),c=>String.fromCharCode(c)).join('')),un64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const pull=async f=>{const r=await fetch(API+f,{headers:HD(),cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw Error(r.status);const j=await r.json();let s=j.content?un64(j.content):'';
+  if(!s){const x=await fetch(API+f,{headers:{...HD(),Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(!x.ok)throw Error(x.status);s=await x.text()} // GitHub no manda el contenido si pasa de 1 MB
+  return{sha:j.sha,v:JSON.parse(s)}};
+const okB=b=>b&&Array.isArray(b.cat)&&b.items&&Object.values(b.items).every(i=>Array.isArray(i)&&i.length>=5&&Number.isFinite(i[2])&&Number.isFinite(i[3]))&&Array.isArray(b.tpl)&&b.def&&Array.isArray(b.def.lv)&&b.def.lv.length===2&&Array.isArray(b.def.h);
+const okDb=d=>d&&Array.isArray(d.qs)&&d.qs.length>0&&d.qs.every(okQ);
+const rd=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+let sha=null,nube=false,busy=false,dirty=false,ready=false;
+const est=t=>$('#nube').textContent=tr(est.t=t);
+function push(){if(!nube)return;dirty=true;est('Guardando');clearTimeout(push.t);push.t=setTimeout(flush,4000)}
+async function flush(){if(busy||!dirty||!nube)return;busy=true;dirty=false;
+  try{const r=await fetch(API+FQ,{method:'PUT',headers:{...HD(),'Content-Type':'application/json'},body:JSON.stringify({message:'Calculadora: guardar cotizaciones',content:b64(JSON.stringify(db,null,1)),...(sha?{sha}:{})})});
+    if(r.status===409||r.status===422){nube=false;est('Sin guardar en la nube');msg('Otra computadora cambió las cotizaciones. Descarga un respaldo y recarga la página.');return}
+    if(!r.ok)throw Error(r.status);sha=(await r.json()).content.sha;est('Guardado')}
+  catch{dirty=true;est('Sin guardar en la nube')}
+  finally{busy=false;if(dirty&&nube){clearTimeout(push.t);push.t=setTimeout(flush,15000)}}}
+function gate(){document.body.classList.add('cerrado');const inM=parent!==window&&parent.switchTab;
+  $('#app').className='gate';$('#app').replaceChildren(h('section',{},h('h2',{},'Conecta tus costos'),
+    h('p',{},'Los costos están en tu repo privado. Pega tu token de GitHub en Settings y vuelve a esta pestaña.'),
+    h('div',{class:'evf'},inM?btn('Ir a Settings',()=>parent.switchTab('settings'),'pri'):btn('Abrir el Manager',()=>location.href='manager_v2.html','pri'),btn('Abrir archivo de costos',()=>$('#fbase').click()))))}
+$('#fbase').onchange=async e=>{try{const b=JSON.parse(await e.target.files[0].text());if(!okB(b))throw 0;localStorage.setItem(BKEY,JSON.stringify(b));boot()}catch{msg('Ese archivo no tiene los costos de la calculadora')}e.target.value=''};
+let booting=false;
+async function boot(){if(booting||(ready&&(nube||!tok())))return;booting=true;
+  try{if(!EMB&&sessionStorage.getItem('shift-mgr')!=='1'){location.replace('manager_v2.html');return}
+    let b=EMB||rd(BKEY),rem=null,ok=false;
+    if(tok())try{const[x,y,z]=await Promise.all([pull(FB),pull(FQ),pull(FC).catch(()=>null)]);leerCP(z);if(x&&okB(x.v)){b=x.v;localStorage.setItem(BKEY,JSON.stringify(b))}if(y&&!okDb(y.v))throw Error('datos');rem=y;sha=y?.sha||null;ok=true}catch{msg('No se pudo leer el repo privado. Revisa el token en Settings.')}
+    if(!okB(b))return gate();
+    CAT=b.cat;ITEMS=b.items;TPL=b.tpl;DEF=b.def;
+    const raw=localStorage.getItem(KEY);let l=ready?db:rd(KEY);if(!okDb(l)){if(raw)localStorage.setItem(KEY+'-dañado',raw);l=null}
+    if(rem&&(!l||(rem.v.ts||0)>(l.ts||0))){if(l)localStorage.setItem(KEY+'-anterior',JSON.stringify(l));l=rem.v}
+    if(!l){const q=mkQ(1);l={cur:q.id,qs:[q]}}
+    db=l;ready=true;nube=ok;document.body.classList.remove('cerrado');est(ok?'Guardado':EMB?'':'Solo en este navegador');
+    if(ok&&(!rem||(l.ts||0)>(rem.v.ts||0)))push();render();if(pendL){const o=pendL;pendL=null;idiomaDe(...o)}if(pend){const o=pend;pend=null;recibir(o)}}
+  finally{booting=false}}
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+
+// ── Idioma, paquetes, imágenes y enlace con los documentos del Manager ──
+const SITE=EMB?'https://shiftevnts.com/':new URL('.',location.href).href;
+function estatico(){for(const n of[$('header.top')]){const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){if(t.parentElement.closest('#qsel,#nube,#tt'))continue;const s=(t.es??=t.data).trim();if(s)t.data=t.es.replace(s,()=>tr(s))}
+  for(const e of n.querySelectorAll('[aria-label],[title]'))for(const k of['aria-label','title'])if(e.hasAttribute(k)){const d=e.es??={};e.setAttribute(k,tr(d[k]??=e.getAttribute(k)))}}
+  if(est.t)est(est.t);$('#doc').hidden=$('#mandar').hidden=!(parent!==window&&parent.calcToDoc)}
+function idioma(l){lg=l==='en'?'en':'es';localStorage.setItem('shift-ui-lang',lg);if(ready)render();else if(document.body.classList.contains('cerrado'))gate()}
+lg=localStorage.getItem('shift-ui-lang')==='en'?'en':'es';
+const ponLang=(q,l)=>{q.lang=l;q.n=evn(q.n,l);q.ev.forEach(e=>e.n=evn(e.n,l));save();render()};
+document.querySelectorAll('[data-ql]').forEach(b=>b.onclick=()=>ponLang(Q(),b.dataset.ql));
+// La propuesta cambió de idioma: su cotización también
+let pendL=null;
+function idiomaDe(id,l){if(!ready){pendL=[id,l];boot();return}const q=db.qs.find(q=>q.id===id);if(q&&(q.lang||'es')!==l)ponLang(q,l)}
+function traductor(l){const m=catalogo(l,db?db.qs.flatMap(q=>Object.values(q.items).filter(i=>i.en).map(i=>[i.n,i.en])):[]);return s=>traducirCon(m,l,s)}
+new ResizeObserver(([e])=>document.documentElement.style.setProperty('--top',Math.round(e.target.offsetHeight)+'px')).observe($('header.top'));
+
+const heredar=q=>{const o=Q();q.lang=o.lang||'es';q.cur=o.cur;q.tc=o.tc;q.iva=o.iva??16;q.n=evn(q.n,q.lang);return q};
+// Imágenes. im: sin definir = genérica, '' = ninguna, texto = la tuya
+const okIm=s=>/^https:\/\/\S+$/i.test(s)||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+const imSrc=(o,id)=>o.im===''?'':o.im&&okIm(o.im)?o.im:id&&IMG[id]?SITE+'img/equipo/'+IMG[id]+'.jpg':'';
+const conFoto=e=>Object.keys(Q().items).filter(id=>e.q[id]&&imSrc(Q().items[id],id));
+const thumb=(it,id)=>{const s=imSrc(it,id);return h('button',{type:'button',class:'th','aria-label':'Imagen de '+nm(it),onclick:()=>elegir(it,id,nm(it))},s?h('img',{src:s,alt:'',loading:'lazy'}):'+')};
+function elegir(o,id,nombre){const d=$('#dlg'),url={v:''},set=v=>{if(v===undefined)delete o.im;else o.im=v;save();render();pinta()};
+  const pinta=()=>{const s=imSrc(o,id);pon(d,h('h2',{},nombre),s?h('img',{src:s,alt:''}):h('p',{class:'vacia'},'Sin imagen'),
+    id&&!IMG[id]?h('p',{},'No hay imagen genérica para este concepto. Sube una foto o pega un enlace.'):null,
+    h('div',{class:'evf'},id&&IMG[id]?btn('Imagen genérica',()=>set(undefined),o.im===undefined?'on':''):null,btn('Subir una foto',()=>{$('#fimg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)try{set(await reducir(f))}catch{msg('No se pudo leer esa imagen')}};$('#fimg').click()}),btn('Sin imagen',()=>set(''),o.im===''?'on':'')),
+    h('div',{class:'evf'},h('input',{type:'text','aria-label':'Enlace de la imagen (https)',placeholder:'Enlace de la imagen (https)',oninput:e=>url.v=e.target.value.trim()}),btn('Usar enlace',()=>/^https:\/\/\S+$/i.test(url.v)?set(url.v):msg('El enlace debe empezar con https://'))),
+    h('p',{},'Si publicas una propuesta con esta imagen, cualquiera con el enlace la puede ver.'),btn('Listo',()=>d.close(),'pri'))};pinta();d.showModal()}
+// ponytail: la foto se guarda reducida dentro de la cotización; con cientos de fotos habría que subirlas aparte
+async function reducir(f){const b=await createImageBitmap(f),k=Math.min(1,720/Math.max(b.width,b.height)),c=h('canvas',{width:Math.round(b.width*k),height:Math.round(b.height*k)}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
+
+// Calculadora → documento. Solo sale precio de venta: ni costos ni márgenes
+const cent=n=>Math.round(n*100)/100;
+function paquete(l){return enIdioma(l||Q().lang||'es',()=>{const q=Q(),T=total(q,q.lvl),P=(e,id)=>cent(e.q[id]*ip(q.items[id],q.lvl,q)),foto=id=>q.img!==false&&imSrc(q.items[id],id)?[{u:imSrc(q.items[id],id),n:nd(q.items[id],id)}]:[];
+  const vig=new Date();vig.setDate(vig.getDate()+(+q.vig||15));
+  return{id:q.id,n:q.n,cli:q.cli,inv:q.inv,lang:lg,cur:mon(),iva:q.iva??16,ivaL:ivaL(q),ivaAmt:cent(T.iva),desc:cent(-T.dto),descL:tr(difL(T)),setAmt:T.setup,setL:tr('Mano de obra de montaje y desmontaje '+setupPct(q)+'%'),setD:tr('Personal general para carga, montaje, desmontaje y maniobras'),pm:T.pm,pmL:tr('Coordinación de producción'),con:conceptos(T).map(([n,v])=>[tr(n),cent(v)]),tot:cent(T.tot),expira:vig.toLocaleDateString('en-CA'),notas:notas(q),
+    ev:q.ev.filter(e=>e.on).map(e=>{const ids=Object.keys(q.items).filter(id=>e.q[id]),pq=id=>paqC(e,q.items[id].cat,q),pos=ids.filter(id=>!q.items[id].p||pq(id)!=null),suma=l=>cent(pq(l[0])??l.reduce((s,id)=>s+P(e,id),0)),tipo=id=>({Personal:'crew',Traslado:'mov'})[q.items[id].cat]||'eq',
+        grupo=(t,n,d)=>{const l=pos.filter(id=>tipo(id)===t),p=l.length&&suma(l);return l.length?[{k:t,t,n:tr(n),p,u:[p],el:[tr(d)],im:[]}]:[]};
+      return{id:e.id,n:evn(e.n,lg),v:e.v,d:e.d,img:q.img!==false?imSrc(e):'',sale:cent(evCalc(e,q,q.lvl).sale),g:[
+        ...CAT.slice(0,4).map(c=>[c,pos.filter(id=>q.items[id].cat===c)]).filter(x=>x[1].length).map(([c,l])=>({k:c,t:'eq',n:tr(c),p:suma(l),el:l.map(id=>fm.format(e.q[id])+' × '+nd(q.items[id],id)),ds:l.map(dd),u:l.map(id=>pq(id)==null?cent(ip(q.items[id],q.lvl,q)):null),im:l.flatMap(foto)})),
+        ...ids.filter(id=>!pos.includes(id)).map(id=>({k:id,t:tipo(id),n:(e.q[id]!==1?fm.format(e.q[id])+' × ':'')+nm(q.items[id]),p:P(e,id),el:q.items[id].el||[],ds:q.items[id].ds||[],u:q.items[id].u||[],im:[...(q.items[id].ims||[]),...foto(id)]})),
+        ...grupo('crew','Personal técnico','Operadores, técnicos y ayudantes generales'),...grupo('mov','Transporte y logística','Traslado de equipo y personal')]}})}})}
+function enviar(k){if(!ready)return false;if(!Q().ev.some(e=>e.on)){msg('Primero incluye al menos un evento');return false}parent.calcToDoc(k,paquete());return true}
+$('#doc').onchange=e=>{const k=e.target.value;e.target.value='';if(k==='rfq')rfq();else if(k)enviar(k)};
+// La propuesta sin enviar sigue a la cotización: el Manager la actualiza y contesta con un aviso
+let avT;function avisa(){if(parent===window||!parent.calcSync)return;clearTimeout(avT);avT=setTimeout(()=>{if(!ready||!Q().ev.some(e=>e.on))return;const r=parent.calcSync(paquete(parent.calcLang(Q().id)));if(r)msg(r)},400)}
+function lista(){return ready?db.qs.filter(q=>q.ev.some(e=>e.on)).map(q=>({id:q.id,n:q.n||tr('Sin nombre'),s:$$(total(q,q.lvl).tot)+' '+(q.cur==='USD'?'USD':'MXN')})):null}
+function paqueteDe(id,l){const c=db.cur;db.cur=id;try{return paquete(l)}finally{db.cur=c}}
+$('#mandar').onclick=()=>enviar('proposal');
+// Documento → calculadora. Si no cambió nada, abre la original; si cambió, crea otra con precios fijos
+let pend=null;
+function recibir(o){if(!ready){pend=o;boot();return}
+  const x=db.qs.find(q=>q.id===o.id);view='ev';sel=null;
+  if(x&&o.linked||x&&(x.cur==='USD'?'USD':'MXN')===o.cur&&(x.lang||'es')===o.lang&&Math.abs(total(x,x.lvl).tot-o.tot)<1){db.cur=x.id;save();render();msg('Cotización abierta en la calculadora');return}
+  const q=mkQ(0);Object.assign(q,{n:o.n||evn('Cotización nueva',o.lang),cli:o.cli||'',lang:o.lang==='en'?'en':'es',cur:o.cur,iva:o.iva,setup:0,inv:x?.inv||''});if(x)q.tc=x.tc;
+  q.ev=o.ev.map(e=>{const ev=mkEv({n:e.n,v:e.v,d:e.d,q:{},im:e.img});for(const g of e.g){const id='x'+uid();q.items[id]={cat:CAT.find(c=>c===g.n||EN[c]===g.n)||(/^(Personal|Crew|Technical Crew)/i.test(g.n)?'Personal':/^(Traslado|Transport)/i.test(g.n)?'Traslado':CAT[0]),n:g.n,c:[0,0],src:'',est:false,p:{v:+g.p||0,cur:o.cur},el:g.el||[],ds:g.ds||[],u:g.u||[],ims:g.im||[]};ev.q[id]=g.q||1}return ev});
+  if(Object.values(q.items).some(i=>i.p&&i.p.v%1))q.red=0;
+  add(q);msg('Los precios fijos conservan su valor original.')}
+
+// ── Pestañas de la comparativa: costo unitario, cantidades y días, contra rider ──
+const TABS=[['gan','Ganancia'],['uni','Costo unitario'],['can','Cantidades y días'],['rid','Contra rider']];let cpTab='gan';
+const tablaCP=(q,cols,filas,cl='')=>h('div',{class:'scroll'},h('table',{class:'cp '+cl},h('thead',{},h('tr',{},...cols.map(([t,n])=>h('th',{class:n?'n':''},t)))),
+  h('tbody',{},...CAT.flatMap(c=>{const l=filas.filter(f=>q.items[f.id].cat===c);return l.length?[h('tr',{class:'cat'},h('th',{colspan:cols.length,scope:'colgroup'},c)),...l.map(f=>f.tr)]:[]}))));
+const pct1=n=>(Math.round(n*10)/10+'%').replace('-','−');
+
+function tabUnitario(q,G,R){const M=$$,filas=G.filter(x=>R.rows.find(r=>r.id===x.id).need.tot).map(x=>{const n=R.rows.find(r=>r.id===x.id).need.tot,c=x.c/n,v=x.v/n,g=v-c,s=x.e==='pierde'?'up':x.e==='gana'?'dn':'mut';
+    return{id:x.id,tr:h('tr',{class:x.e==='pierde'?'mal':''},h('td',{class:'it'},nm(q.items[x.id])),h('td',{class:'n'},M(c)),h('td',{class:'n '+s},x.e==='incl'?'Incluido':(g<0?'−':'+')+' '+M(Math.abs(g))),h('td',{class:'n imp'},M(v)),
+      h('td',{class:'n '+s},c>.5?pct1(g/c*100):'—'),h('td',{class:'n '+s},v>.5?pct1(g/v*100):'—'))}});
+  return[tablaCP(q,[['Concepto'],['Costo por pieza',1],['Le sumas',1],['Precio por pieza',1],['Aumento sobre el costo',1],['Margen sobre el precio',1]],filas),
+    h('p',{class:'lead'},'Por pieza y por día, sin IVA. Aumento: cuánto le subes al costo. Margen: qué parte de lo que cobras es ganancia. Un aumento de 25% es un margen de 20%.')]}
+
+const DIA=['dom','lun','mar','mié','jue','vie','sáb'];
+function tabCantidades(q,R){const ev=q.ev.filter(e=>e.on),F=fm.format.bind(fm),cab=e=>{const d=e.d&&new Date(e.d+'T12:00Z');return h('span',{},d?DIA[d.getUTCDay()]+' '+d.getUTCDate():e.n,d?h('small',{},e.n):null)};
+  const filas=R.rows.filter(r=>r.need.tot).map(r=>{const u=usoDe(q,r.id),cot=r.ls.reduce((s,l)=>s+(+l.n||0)*(+l.d||1),0),f=u.tot-cot;
+    return{id:r.id,tr:h('tr',{class:f>0?'mal':''},h('td',{class:'it'},nm(q.items[r.id])),...ev.map(e=>h('td',{class:'n'+(e.q[r.id]>0?'':' mut')},e.q[r.id]>0?F(e.q[r.id]):'·')),
+      h('td',{class:'n'},F(u.dias)),h('td',{class:'n'},F(u.max)),h('td',{class:'n imp'},F(u.tot)),h('td',{class:'n'},r.ls.map(l=>F(+l.n||0)+((+l.d||1)!==1?' × '+l.d+' d':'')).join(' + ')||'—'),
+      h('td',{class:f>0?'up':'mut'},!r.ls.length?'No lo cotizó':f>0?'Le faltan '+F(f):'Completo'))}});
+  return[tablaCP(q,[['Concepto'],...ev.map(e=>[cab(e),1]),['Días',1],['Máximo en un evento',1],['Total cobrado',1],['Cotiza',1],['Revisión']],filas,'can'),
+    h('p',{class:'lead'},'Total cobrado: las piezas de todos los eventos sumadas. 6 beams un día y 8 otro son 14. Máximo en un evento: las que se necesitan al mismo tiempo. Un punto quiere decir que ese día no está en tu cotización.')]}
+
+const RD={igual:'Igual',equiv:'Equivalente',mejor:'Superior',menor:'Inferior',distinto:'Distinto',modelo:'Sin modelo',falta:'No lo ofrece'};
+const suEquipo=(c,r)=>c.rider?.[r.id]?.eq??(c.man?'':[...new Set(r.ls.map(l=>l.t.replace(/\s*\(\d+ \p{L}+\)/gu,'')))].join(' + '));
+function tabRider(q,c,R){const guarda=async(id,p)=>{const v={...c.rider?.[id],...p};for(const k in v)if(!v[k])delete v[k];
+    if(await escribirCP(cpDoc.compras.map(x=>x?.id===c.id?{...x,rider:{...x.rider,[id]:v}}:x))){render();msg('Contra rider guardado')}};
+  const cu={},filas=R.rows.filter(r=>r.need.tot&&!['Personal','Traslado'].includes(q.items[r.id].cat)).map(r=>{const i=q.items[r.id],rd=c.rider?.[r.id]||{},mio=i.mod||nm(i),su=suEquipo(c,r),auto=!r.ls.length&&!su?'falta':cotejo(mio,su),e=RD[rd.r]?rd.r:auto;cu[e]=(cu[e]||0)+1;
+    const inp=(v,a,f,ph='')=>h('input',{type:'text','aria-label':a+' '+nm(i),value:v,placeholder:ph,onchange:x=>f(x.target.value.trim())});
+    return{id:r.id,tr:h('tr',{class:['distinto','menor','falta'].includes(e)?'mal':''},h('td',{class:'it'},nm(i)),h('td',{},inp(mio,'Nosotros proponemos',v=>{if(v&&v!==nm(i))i.mod=v;else delete i.mod;save();render()})),h('td',{class:'n'},fm.format(r.need.max)),
+      h('td',{},inp(su,'El proveedor pone',v=>guarda(r.id,{eq:v}),'Marca y modelo')),h('td',{class:'n'},r.ls.length?fm.format(Math.max(...r.ls.map(l=>+l.n||0))):'—'),
+      h('td',{},h('b',{class:'fl rd-'+e},RD[e])),h('td',{},h('select',{'aria-label':'Resultado de '+nm(i),onchange:x=>guarda(r.id,{r:x.target.value})},h('option',{value:''},'Automático'),...Object.entries(RD).map(([k,t])=>h('option',{value:k,selected:rd.r===k},t)))))}});
+  return[h('p',{class:'vd'},Object.keys(RD).filter(k=>cu[k]).map(k=>RD[k]+': '+cu[k]).join('  ·  ')),
+    tablaCP(q,[['Concepto'],['Nosotros proponemos'],['Cant.',1],['El proveedor pone'],['Cant.',1],['Resultado'],['Cambiar']],filas,'rid'),
+    h('p',{class:'lead'},'Escribe la marca y el modelo de cada lado, por ejemplo Yamaha DM3 contra Behringer X32. El resultado automático solo compara el modelo escrito. Si es equivalente, mejor o inferior lo decides tú en Cambiar. Esto no aparece en la propuesta del cliente.')]}
+
+// Vista Comparativa. Las comparativas viven en shift-data/calculadora_compras.json: las captura Edwin aquí (prov.js) o las escribe Claude.
+const FC='calculadora_compras.json';let CP=[],cpSel=null;
+const MARCA={falta:'Falta',corta:'Cantidad corta',caro:'Más caro',barato:'Más barato',extra:'Extra',revisar:'Revisar',cortesia:'Cortesía'};
+const marcas=f=>h('span',{class:'flags'},...f.map(k=>h('b',{class:'fl '+k},MARCA[k])));
+function compras(){const q=Q(),mias=CP.filter(c=>c.q===q.id),M=n=>$$(n);
+  const vacio=(...t)=>h('section',{class:'main wide'},h('h2',{},'Comparativa de proveedores'),...t.map(x=>h('p',{class:'lead'},x)));
+  if(!showCost)return vacio('Quita “Ocultar costos” para ver la comparativa.');
+  if(EMB)return vacio('Esta copia no lee la nube. Abre la calculadora desde el Manager.');
+  if(cap?.q===q.id)return captura();
+  if(!mias.length){const v=vacio('Todavía no hay cotizaciones de proveedores para “'+q.n+'”.','Captura aquí los precios que te mande el proveedor, o mándale a Claude su cotización (PDF, foto, Excel o correo).');v.append(h('div',{class:'evf'},btn('Capturar cotización',()=>capturar(),'pri')),solicitudes());return v}
+  const c=mias.find(x=>x.id===cpSel)||mias[0],R=comparar(q,q.lvl,c),it=id=>q.items[id],k=fx(q),T=total(q,q.lvl);
+  const G=ganancias(q,q.lvl,R),pc=(g,v)=>v>.5?(Math.round(g/v*1000)/10+'%').replace('-','−'):'';
+  const X=cuenta(q,T,R),gMin=X.g,difs=R.rows.some(r=>Math.abs(r.dif)>.5);
+  const resumen=h('table',{class:'cpv'},h('thead',{},h('tr',{},...['Proveedor','Fecha','Su total con IVA','Le cobras con IVA','Ganas','Faltan'].map((t,i)=>h('th',{class:i>1?'n':''},t)))),
+    h('tbody',{},...mias.map(x=>{const r=comparar(q,q.lvl,x),y=cuenta(q,T,r);return h('tr',{class:x===c?'sel':''},h('td',{},btn(x.prov,()=>{cpSel=x.id;render()},'ghost',{'aria-pressed':String(x===c)})),h('td',{class:'mut'},x.fecha||''),
+      h('td',{class:'n'},M(r.tot*(1+(q.iva??16)/100))),h('td',{class:'n'},M(y.cobra)),h('td',{class:'n '+(y.g<0?'up':'dn')},M(y.g)+' · '+pc(y.g,y.v)),h('td',{class:'n'},r.falta.length?r.falta.length+' · '+M(r.faltaExp):'0'))})));
+  // Barra: verde lo que ganas, rojo lo que pierdes, a la escala del mayor de la lista
+  const barra=(g,max)=>h('i',{class:'gb '+(g<0?'mal':''),style:'width:'+(max?Math.max(1,Math.abs(g)/max*100):0)+'%'}),dice=(g,v)=>(g<-.5?'Pierdes ':'')+M(Math.abs(g))+(pc(g,v)?' · '+pc(g,v):'');
+  const gx=Math.max(...G.map(x=>Math.abs(x.g))),gi=Object.fromEntries(G.map(x=>[x.id,x]));
+  const celda=x=>h('td',{class:'gan '+x.e},x.e==='incl'?'Incluido':x.e==='igual'?'Sin ganancia':h('span',{},dice(x.g,x.v)),['gana','pierde'].includes(x.e)?h('span',{class:'gt','aria-hidden':'true'},barra(x.g,gx)):null);
+  const NC=difs?9:7;
+  const fila=r=>{const x=gi[r.id];return h('tr',{class:x.e==='pierde'?'mal':''},h('td',{class:'it'},nm(it(r.id)),h('small',{},[r.ls.map(l=>l.t).join(' + '),...r.ls.map(l=>l.nota)].filter(Boolean).join('. '))),
+    h('td',{class:'n'},r.need.tot?fm.format(r.need.max)+(r.need.tot>r.need.max?' · '+fm.format(r.need.tot):''):'—'),
+    h('td',{class:'n'},r.ls.map(l=>fm.format(+l.n||0)+((+l.d||1)>1?' × '+l.d+' d':'')).join(' + ')||'—'),
+    ...(difs?[h('td',{class:'n mut'},r.need.tot?M(r.exp):'—'),h('td',{class:'n '+(r.dif>0?'up':r.dif<0?'dn':'')},r.dif?(r.dif>0?'+':'')+M(r.dif):'')]:[]),
+    h('td',{class:'n'},M(x.c)),h('td',{class:'n'},M(x.v)),celda(x),h('td',{},marcas(r.flags)))};
+  // Por categoría, y lo que no es de ningún concepto: extras, descuento, coordinación y gastos
+  const tI=1+(q.iva??16)/100;
+  const porCat=CAT.map(c=>{const l=G.filter(x=>x.cat===c);return{n:c,g:l.reduce((s,x)=>s+x.g,0)*tI,v:l.reduce((s,x)=>s+x.v,0)*tI,l}}).filter(x=>x.l.length),resto=gMin-porCat.reduce((s,x)=>s+x.g,0);
+  if(Math.abs(resto)>1)porCat.push({n:'Extras, descuento y otros',g:resto,v:0});
+  porCat.sort((a,b)=>b.g-a.g);const cx=Math.max(...porCat.map(x=>Math.abs(x.g)));
+  const mal=G.filter(x=>x.e==='pierde').sort((a,b)=>a.g-b.g),bien=G.filter(x=>x.e==='gana'),cero=G.filter(x=>x.e==='igual'),inc=G.filter(x=>x.e==='incl'),cn=(n,s)=>n+' '+(n===1?s:s+'s');
+  const prov=c.prov.split(' (')[0],sube=gMin<0;
+  // Pie igual al de una cotización: subtotal, IVA y total
+  const otros=X.sub-G.reduce((s,x)=>s+x.v,0),pie=[...(Math.abs(otros)>.5?[['Montaje, descuento y coordinación','',M(otros)]]:[]),['Subtotal',M(X.c),M(X.sub),dice(X.sub-X.c,X.sub)],['IVA '+(q.iva??16)+'%',M(X.ivaP),M(X.ivaC),M(X.ivaC-X.ivaP)],['Total con IVA',M(X.paga),M(X.cobra),dice(X.cobra-X.paga,X.cobra)]];
+  const cats=CAT.map(k=>[k,R.rows.filter(r=>it(r.id).cat===k)]).filter(x=>x[1].length);
+  return h('section',{class:'main wide'},h('h2',{},'Comparativa de proveedores'),
+    h('div',{class:'scroll'},resumen),
+    h('div',{class:'evf ivas'},redondeo(q)),
+    h('div',{class:'vere'},h('div',{},h('span',{},(sube?'Pierdes con ':'Ganas con ')+prov),h('strong',{class:sube?'up':'dn'},M(Math.abs(gMin))),h('small',{},[pc(gMin,X.v)&&pc(gMin,X.v)+' de lo que cobras',T.setup?'sin contar el montaje':''].filter(Boolean).join(', '))),
+      h('dl',{},h('dt',{},'Le cobras al cliente, IVA incluido'),h('dd',{},M(X.cobra)),h('dt',{},'Le pagas a '+prov+', IVA incluido'+(R.falta.length?', más lo que le falta':'')),h('dd',{},'− '+M(X.paga)),
+        ...(X.setup?[h('dt',{},'Montaje '+setupPct(q)+'%, para el staff'),h('dd',{},'− '+M(X.setup))]:[]),...(X.gas?[h('dt',{},'Otros gastos'),h('dd',{},'− '+M(X.gas))]:[]),
+        h('dt',{},sube?'Pierdes':'Ganas'),h('dd',{class:sube?'up':'dn'},M(gMin)),...(X.setup?[h('dt',{},'Si el montaje queda completo'),h('dd',{class:gMin+X.setup<0?'up':'dn'},M(gMin+X.setup)+' · '+pc(gMin+X.setup,X.cobra))]:[]))),
+    h('div',{class:'seg tabs',role:'group','aria-label':'Vistas de la comparativa'},...TABS.map(([v,t])=>btn(t,()=>{cpTab=v;render()},'',{'aria-pressed':String(cpTab===v)}))),
+    ...(cpTab==='uni'?tabUnitario(q,G,R):cpTab==='can'?tabCantidades(q,R):cpTab==='rid'?tabRider(q,c,R):[h('p',{class:'vd'+(mal.length?' up':'')},mal.length?'Pierdes en '+cn(mal.length,'concepto')+': '+mal.slice(0,5).map(x=>nm(it(x.id))+' ('+M(-x.g)+')').join(', ')+(mal.length>5?' y '+(mal.length-5)+' más':'')+'.':'No pierdes en ningún concepto.'),
+    h('p',{class:'lead vl'},[bien.length?'Ganas en '+cn(bien.length,'concepto'):'',cero.length?cn(cero.length,'concepto')+' sin ganancia':'',inc.length?cn(inc.length,'concepto')+(inc.length===1?' incluido':' incluidos')+' sin cobro ni costo':''].filter(Boolean).join('. ')+'.'),
+    h('h3',{},'Dónde está tu ganancia, con IVA incluido'),
+    h('ul',{class:'gc'},...porCat.map(x=>h('li',{},h('span',{},x.n),h('span',{class:'gt','aria-hidden':'true'},barra(x.g,cx)),h('b',{class:x.g<-.5?'up':'dn'},dice(x.g,x.v))))),
+    h('div',{class:'cph'},h('h3',{},'Concepto por concepto')),
+    h('div',{class:'scroll'},h('table',{class:'cp'},h('thead',{},h('tr',{},...['Concepto','Necesitas','Cotiza',...(difs?['Costo esperado','Diferencia']:[]),'Te cuesta','Le cobras','Ganancia','Marca'].map((t,i,a)=>h('th',{class:i&&i<a.length-2?'n':''},t)))),
+      h('tbody',{},...cats.flatMap(([k,rs])=>[h('tr',{class:'cat'},h('th',{colspan:NC,scope:'colgroup'},k)),...rs.map(fila)]),
+        ...(R.extras.length?[h('tr',{class:'cat'},h('th',{colspan:NC,scope:'colgroup'},'Extras que no están en tu cotización')),...R.extras.map(({l,amt})=>h('tr',{},h('td',{class:'it'},l.t,l.nota?h('small',{},l.nota):null),h('td'),h('td',{class:'n'},fm.format(+l.n||0)+((+l.d||1)>1?' × '+l.d+' d':'')),...(difs?[h('td'),h('td')]:[]),h('td',{class:'n'},M(amt)),h('td',{class:'n'},M(0)),h('td',{class:'gan pierde'},dice(-amt,0)),h('td',{},marcas(['extra']))))]:[])),
+      h('tfoot',{},...pie.map(([t,c,v,x])=>h('tr',{},h('th',{colspan:NC-4,scope:'row'},t),h('td',{class:'n'},c),h('td',{class:'n'},v),h('td',{class:'gan'+(x?/^(Pierdes|−)/.test(x)?' pierde':' gana':'')},x||''),h('td')))))),
+    h('p',{class:'lead'},'Necesitas: lo máximo en un evento · el total de todos los eventos. Ganancia: lo que le cobras al cliente menos lo que te cuesta. Cada concepto va sin IVA y los totales con IVA, igual que en las cotizaciones. Lo que el proveedor no cotizó se cuenta a tu costo esperado.')]),
+    h('div',{class:'cph'},h('h3',{},c.prov),h('p',{class:'mut'},[c.fecha,c.archivo,c.cur==='USD'?'Cotizó en USD, a $'+(+c.tc||+q.tc)+' MXN por dólar':null,'Nivel '+LV[q.lvl].toLowerCase()].filter(Boolean).join('. ')),c.nota?h('p',{class:'aviso'},c.nota):null),
+    difs?h('p',{class:'lead'},'Contra tu costo esperado: '+(R.cot>R.exp?'te sale '+M(R.cot-R.exp)+' más caro.':'te ahorras '+M(R.exp-R.cot)+'.')):null,solicitudes(),
+    h('div',{class:'evf'},btn('Capturar cotización',()=>capturar()),c.man?btn('Editar la de '+c.prov,()=>capturar(c)):null,c.man?btn('Borrar la de '+c.prov,()=>borrarCP(c)):null,!difs?null:btn('Usar estos costos',()=>{if(!confirm('¿Pasar los precios de '+c.prov+' a los costos de '+LV[q.lvl].toLowerCase()+' en esta cotización? Tus precios de venta se recalculan con tu margen. Las propuestas ya enviadas no cambian.'))return;const n=usarCostos(q,q.lvl,c);upd();render();msg(n+' costos actualizados con '+c.prov)},'pri')))}
+
+// ── Proveedores: a quién se le pidió cotizar y captura de lo que contestó ──
+const RFQ_ST=['Sin respuesta','Contestó','No cotiza'],hoyISO=()=>new Date().toLocaleDateString('en-CA');
+const igual=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+const vencida=(r,hoy)=>!r.st&&!!r.r&&r.r<hoy;
+function solicitudes(){const q=Q(),l=q.rfq||[],nu={prov:'',f:hoyISO(),r:''},d=(o,k,a)=>h('input',{type:'date','aria-label':a,value:o[k]||'',onchange:e=>{o[k]=e.target.value;if(o!==nu){save();render()}}});
+  return h('section',{class:'sols'},h('h3',{},'Solicitudes enviadas'),
+    l.length?h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},...['Proveedor','Enviada','Responde a más tardar','Estado',''].map(t=>h('th',{},t)))),h('tbody',{},...l.map(r=>h('tr',{},
+      h('td',{class:'it'},r.prov),h('td',{},d(r,'f','Fecha de envío')),h('td',{},d(r,'r','Fecha límite')),
+      h('td',{},h('select',{'aria-label':'Estado de '+r.prov,onchange:e=>{r.st=+e.target.value;save();render()}},...RFQ_ST.map((s,i)=>h('option',{value:i,selected:i===(r.st||0)},s))),vencida(r,hoyISO())?h('b',{class:'fl falta'},'Vencida'):null),
+      h('td',{class:'x'},btn('×',()=>{q.rfq=l.filter(x=>x!==r);save();render()},'ghost',{'aria-label':'Quitar '+r.prov})))))))
+     :h('p',{class:'lead'},'Genera la solicitud, mándala y anota aquí a quién. Así ves quién falta por contestar.'),
+    h('form',{class:'nuevo',onsubmit:e=>{e.preventDefault();if(!nu.prov.trim())return;q.rfq=[...l,{id:uid(),...nu,prov:nu.prov.trim(),st:0}];save();render()}},
+      h('label',{},'Proveedor',h('input',{type:'text',required:true,oninput:e=>nu.prov=e.target.value})),h('label',{},'Enviada',d(nu,'f','Fecha de envío')),h('label',{},'Responde a más tardar',d(nu,'r','Fecha límite')),
+      h('button',{type:'submit'},'Anotar'),btn('Generar solicitud',rfq)))}
+
+// Lo capturado (texto de cada campo) → líneas de la comparativa. Precio vacío = no lo cotizó; 0 = sin costo
+const lineasDe=(filas,extras)=>[...filas.filter(f=>f.p!==''&&Number.isFinite(+f.p)).map(f=>({t:f.t,id:f.id,n:num(f.n),p:num(f.p),d:1,...(f.nota?.trim()?{nota:f.nota.trim()}:{})})),
+  ...extras.filter(x=>x.t.trim()&&x.p!==''&&Number.isFinite(+x.p)).map(x=>({t:x.t.trim(),id:'',n:num(x.n),p:num(x.p),d:1}))];
+let cap=null,cpDoc=null,cpSha=null;
+function leerCP(z){cpDoc=z?.v||null;cpSha=z?.sha||null;CP=Array.isArray(cpDoc?.compras)?cpDoc.compras.filter(c=>c&&c.q&&Array.isArray(c.lineas)):[]}
+function capturar(c){const q=Q(),R=comparar(q,q.lvl,{lineas:c?.lineas||[]});
+  cap={id:c?.id||'m'+uid(),q:q.id,prov:c?.prov||'',fecha:c?.fecha||hoyISO(),cur:c?.cur||'MXN',tc:c?.tc>1?c.tc:q.tc,nota:c?.nota||'',
+    filas:R.rows.map(r=>{const l=c?.lineas.find(x=>x.id===r.id);return{id:r.id,t:nm(q.items[r.id]),max:r.need.max,tot:r.need.tot,n:l?l.n:r.need.tot,p:l?l.p:'',nota:l?.nota||''}}),
+    extras:[...(c?.lineas.filter(l=>!q.items[l.id])||[]).map(l=>({t:l.t,n:l.n,p:l.p})),{t:'',n:1,p:''}]};render()}
+function captura(){const q=Q(),c=cap,k=()=>c.cur==='USD'?Math.max(1,+c.tc||1):1,suma=()=>lineasDe(c.filas,c.extras).reduce((s,l)=>s+l.n*l.p,0)*k();
+  const tot=txt(()=>'Suma: '+$$(suma())+' MXN, sin IVA','p',{class:'lead'}),ve=()=>binds.forEach(f=>f());
+  const n=(o,p,a,x={})=>h('input',{type:'number',min:0,step:'any',inputmode:'decimal','aria-label':a,value:o[p],oninput:e=>{o[p]=e.target.value;ve()},...x});
+  const cierra=()=>{cap=null;render()};
+  return h('section',{class:'main wide'},h('h2',{},'Capturar cotización'),h('p',{class:'lead'},'Escribe el precio por pieza, sin IVA. Deja vacío lo que no cotizó y pon 0 si va sin costo. En Necesitas ves lo máximo en un evento · el total de todos. En Cotiza va el total de piezas que cobra.'),
+    h('div',{class:'cf'},h('label',{},'Proveedor',h('input',{type:'text',list:'provs',value:c.prov,oninput:e=>c.prov=e.target.value})),h('datalist',{id:'provs'},...(q.rfq||[]).map(r=>h('option',{value:r.prov}))),
+      h('label',{},'Fecha',h('input',{type:'date',value:c.fecha,onchange:e=>c.fecha=e.target.value})),
+      h('label',{},'Moneda',h('select',{onchange:e=>{c.cur=e.target.value;render()}},...['MXN','USD'].map(m=>h('option',{value:m,selected:m===c.cur},m)))),
+      c.cur==='USD'?h('label',{},'Pesos por dólar',n(c,'tc','Pesos por dólar')):null),
+    h('div',{class:'scroll'},h('table',{class:'pr'},h('thead',{},h('tr',{},h('th',{},'Tu concepto'),h('th',{class:'n'},'Necesitas'),h('th',{class:'n'},'Cotiza'),h('th',{class:'n'},'Precio por pieza'),h('th',{},'Nota'))),
+      h('tbody',{},...CAT.flatMap(g=>{const fs=c.filas.filter(f=>q.items[f.id]?.cat===g);return fs.length?[h('tr',{class:'cat'},h('th',{colspan:5,scope:'colgroup'},g)),...fs.map(f=>h('tr',{},h('td',{class:'it'},f.t),h('td',{class:'n'},fm.format(f.max)+(f.tot>f.max?' · '+fm.format(f.tot):'')),
+          h('td',{class:'n'},n(f,'n','Cantidad de '+f.t)),h('td',{class:'n'},n(f,'p','Precio de '+f.t)),h('td',{},h('input',{type:'text','aria-label':'Nota de '+f.t,value:f.nota,oninput:e=>f.nota=e.target.value}))))]:[]}),
+        h('tr',{class:'cat'},h('th',{colspan:5,scope:'colgroup'},'Extras que no están en tu cotización')),
+        ...c.extras.map(x=>h('tr',{},h('td',{class:'it',colspan:2},h('input',{type:'text','aria-label':'Extra',placeholder:'Concepto',value:x.t,oninput:e=>{x.t=e.target.value;ve()}})),h('td',{class:'n'},n(x,'n','Cantidad del extra')),h('td',{class:'n'},n(x,'p','Precio del extra')),h('td')))))),
+    btn('Otro extra',()=>{c.extras.push({t:'',n:1,p:''});render()}),
+    h('div',{class:'cf'},h('label',{},'Condiciones y notas',h('input',{type:'text',value:c.nota,placeholder:'Anticipo, vigencia, qué no incluye',oninput:e=>c.nota=e.target.value}))),tot,
+    h('div',{class:'evf'},btn('Guardar',guardarCap,'pri'),btn('Cancelar',cierra)))}
+async function guardarCap(){const c=cap,lineas=lineasDe(c.filas,c.extras);
+  if(!c.prov.trim())return msg('Escribe el nombre del proveedor');if(!lineas.length)return msg('Escribe al menos un precio');
+  const nv={id:c.id,q:c.q,man:true,prov:c.prov.trim(),fecha:c.fecha,cur:c.cur,tc:c.cur==='USD'?num(c.tc,1):1,nota:c.nota.trim(),lineas},l=cpDoc?.compras||[],viejo=l.find(x=>x?.id===c.id);if(viejo?.rider)nv.rider=viejo.rider;
+  if(!await escribirCP(l.some(x=>x?.id===c.id)?l.map(x=>x?.id===c.id?nv:x):[...l,nv]))return;
+  const r=(Q().rfq||[]).find(r=>igual(r.prov,nv.prov));if(r&&!r.st){r.st=1;save()}
+  cap=null;cpSel=nv.id;render();msg('Cotización del proveedor guardada')}
+async function borrarCP(c){if(confirm('¿Borrar la cotización de '+c.prov+'? No se puede deshacer.')&&await escribirCP(cpDoc.compras.filter(x=>x?.id!==c.id))){cpSel=null;render();msg('Cotización del proveedor borrada')}}
+async function escribirCP(compras){if(!nube)return msg('Sin conexión con la nube. Recarga la página e inténtalo otra vez.'),false;
+  const v={...cpDoc,compras};
+  try{const r=await fetch(API+FC,{method:'PUT',headers:{...HD(),'Content-Type':'application/json'},body:JSON.stringify({message:'Calculadora: guardar comparativa',content:b64(JSON.stringify(v,null,1)),...(cpSha?{sha:cpSha}:{})})});
+    if(r.status===409||r.status===422)return msg('Otra computadora cambió las comparativas. Copia tus precios y recarga la página.'),false;
+    if(!r.ok)throw Error(r.status);leerCP({v,sha:(await r.json()).content.sha});return true}
+  catch{msg('No se pudo guardar en la nube. Tus precios siguen aquí, inténtalo otra vez.');return false}}
+
+// Solicitud de cotización a proveedores (RFQ), desde la cotización abierta. Sin costos ni precios: solo qué, cuánto y dónde.
+// Reglas de Edwin: pedir el alcance, no el método; tipo y potencia mínima en iluminación, sin marca fija; personal sin número de personas.
+const RF_SPEC={
+ beam:'Mínimo 250 W, haz cerrado, con prisma y gobos',spot:'Mínimo 450 W LED, con zoom, gobos y mezcla de color CMY',wash:'Mínimo 19 × 15 W RGBW, con zoom',
+ par:'Mínimo 14 × 20 W RGBW',uplight:'PAR LED de batería, mínimo 6 × 18 W RGBWA+UV, con DMX inalámbrico y autonomía de 8 h',tube:'Tubo de 1 m, RGBW por pixel, de batería, con DMX inalámbrico',
+ pin:'Mínimo 10 W, blanco cálido, haz cerrado, de batería',leko:'Mínimo 200 W, blanco cálido, con lente de 19° o 26°',batten:'Barra de 1 m, mínimo 18 × 10 W RGBW, control por pixel',
+ blinder:'Mínimo 2 × 100 W, blanco cálido',strobe:'Mínimo 500 W, RGBW',hazer:'Base agua, con ventilador',lxcon:'Profesional, mínimo 4 universos DMX',
+ la:'RCF, d&b, DAS o equivalente. No se aceptan cajas punto fuente en sustitución',sub:'Tipo RCF SUB 9006-AS o equivalente',sub1:'Tipo RCF SUB 8004-AS o equivalente',
+ col:'Tipo RCF EVOX 12 o equivalente',digi:'Tipo Yamaha DM3, Midas M32, Behringer X32 o equivalente. No analógica',mix:'Digital, mínimo 8 canales',
+ mic:'Shure SLX-D o superior, en UHF. No se acepta 2.4 GHz',dpa:'Tipo DPA o equivalente. Shure SLX-D o superior, en UHF',ant:'Tipo paleta, con coordinación de frecuencias',
+ flx:'Requerido por el DJ. No se acepta otro modelo sin aprobación',gen:'Silenciosa, con operador y combustible incluidos. Proponer capacidad según la carga total',
+ dist:'Debe incluir feeder',tot:'Con placa base y planchas de masonite o triplay',base:'De hasta 3 m, con placa, contrapeso y plancha de protección de piso'};
+// La especificación genérica solo sale si el concepto conserva el nombre del catálogo; con modelo propio, el nombre ya lo dice
+const RF_FUERA=new Set(['Personal','Traslado']);
+const rfEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rfDia=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'Fecha por confirmar';
+const rfHoras=e=>HORAS.some(([k])=>e.t?.[k])?HORAS.map(([k,l])=>l+': '+(rfEsc(e.t?.[k])||'por confirmar')).join(' · '):'Entrada, listos y desmontaje: por confirmar.';
+function rfqHTML(q){return enIdioma('es',()=>{
+  const evs=q.ev.filter(e=>e.on||e.opt),eq=id=>q.items[id]&&!RF_FUERA.has(q.items[id].cat);
+  const nom=id=>rfEsc(nm(q.items[id])),spec=id=>RF_SPEC[id]&&q.items[id].n===ITEMS[id]?.[1]?`<span class="nt">${rfEsc(RF_SPEC[id])}</span>`:'';
+  const usados=CAT.flatMap(c=>[...new Set(evs.flatMap(e=>Object.keys(e.q).filter(id=>e.q[id]>0&&eq(id)&&q.items[id].cat===c)))]);
+  const video=usados.some(id=>/video|pantalla|led wall|proyector/i.test(nm(q.items[id])));
+  // Desglose general: una columna por día, sin imágenes
+  const dias=[...new Set(evs.map(e=>e.d||''))].sort(),col=d=>evs.filter(e=>(e.d||'')===d);
+  const res=`<table class="res"><thead><tr><th>Concepto</th>${dias.map(d=>`<th class="n">${rfEsc(d?rfDia(d):'Sin fecha')}</th>`).join('')}</tr></thead>${
+    CAT.filter(c=>!RF_FUERA.has(c)).map(c=>{const ids=usados.filter(id=>q.items[id].cat===c);return ids.length?`<tbody><tr class="cat"><th colspan="${dias.length+1}">${rfEsc(c)}</th></tr>`+ids.map(id=>`<tr><td>${nom(id)}</td>${dias.map(d=>{const n=col(d).reduce((s,e)=>Math.max(s,+e.q[id]||0),0);return`<td class="n">${n||'—'}</td>`}).join('')}</tr>`).join('')+'</tbody>':''}).join('')}</table>`;
+  const evento=(e,i)=>{const ids=usados.filter(id=>e.q[id]>0),im=e.im&&okIm(e.im)?`<div class="ph" style="background-image:url('${rfEsc(e.im)}')"></div>`:'';
+    // Dos columnas: cada categoría va completa a la columna más corta, para que el evento quepa en una hoja
+    const cols=[{n:0,h:''},{n:0,h:''}];
+    CAT.filter(c=>!RF_FUERA.has(c)).forEach(c=>{const xs=ids.filter(id=>q.items[id].cat===c);if(!xs.length)return;
+      const k=cols[1].n<cols[0].n?cols[1]:cols[0];k.n+=xs.length+1;
+      k.h+=`<table class="eq"><thead><tr><th colspan="3">${rfEsc(c)}</th></tr></thead><tbody>${xs.map(id=>{const s=IMG[id]?SITE+'img/equipo/'+IMG[id]+'.jpg':'';return`<tr><td class="n q">${fm.format(e.q[id])}</td><td class="pic">${s?`<img src="${rfEsc(s)}" alt="">`:''}</td><td>${nom(id)}${spec(id)}</td></tr>`}).join('')}</tbody></table>`});
+    return`<section class="ev">${im}<p class="k">Evento ${i+1}${e.on?'':' · Opcional'}</p><h2>${rfEsc(evn(e.n,'es'))}</h2>
+<p class="meta"><b>${rfEsc(rfDia(e.d))}</b> · ${rfEsc(e.v||'Sede por confirmar')}</p><p class="meta">${rfHoras(e)}</p>
+${cols[0].n?`<div class="eqs">${cols.map(c=>`<div>${c.h}</div>`).join('')}</div>`:'<p class="meta">Sin equipo en este evento.</p>'}</section>`};
+  const crew=['Operador de iluminación','Operador de audio',...(video?['Operador de video']:[]),'Técnicos','Stage hands'];
+  const fechas=dias.filter(Boolean),rango=fechas.length?(fechas.length>1?rfDia(fechas[0])+' al '+rfDia(fechas.at(-1)):rfDia(fechas[0])):'Fechas por confirmar';
+  const titulo=rfEsc(evn(q.n,'es').replace(/\s*\(enviada\)\s*$/i,''));
+  return`<!DOCTYPE html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>SHIFT · Solicitud de cotización · ${titulo}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600&display=swap">
+<style>
+@page{size:letter;margin:14mm 14mm 16mm}*{box-sizing:border-box}
+body{font:11px/1.5 Inter,system-ui,sans-serif;color:#1c1c1c;margin:0 auto;max-width:190mm;padding:20px 0}
+header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:14px;margin-bottom:18px}
+.wm{font:600 22px/1 Sora,Inter,sans-serif;letter-spacing:.32em;color:#000}.wm small{display:block;font:500 9.5px Inter,sans-serif;letter-spacing:0;color:#666;margin-top:6px}h1,h2{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;color:#000;margin:0}
+h1{font-size:30px;line-height:1.08;margin:4px 0 6px}h2{font-size:20px;margin:2px 0 4px}h3{font-size:12px;margin:18px 0 6px;color:#000}
+.k{font-size:10px;font-weight:600;color:#666;margin:0}.meta{margin:0 0 4px;color:#444}.facts{display:flex;gap:28px;margin:12px 0 0}.facts b{display:block;font-size:13px;color:#000}
+table{width:100%;border-collapse:collapse;margin:8px 0 4px}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #e3e3e3;vertical-align:middle}
+thead th{font-size:9.5px;font-weight:600;color:#666;border-bottom:1.5px solid #000}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cat th{font-size:10px;font-weight:600;color:#000;background:#f3f3f3;padding-top:5px}td.q{font-weight:600;font-size:12px;width:44px}
+td.pic{width:46px}td.pic img{width:40px;height:28px;object-fit:contain;display:block}.nt{display:block;font-size:9px;color:#666}
+ol,ul{margin:6px 0;padding-left:18px}li{margin:2px 0}.cols{display:grid;grid-template-columns:1.4fr 1fr;gap:24px}
+.hoja{break-before:page}.ev{break-inside:avoid;padding:16px 0 20px}.ev+.ev{border-top:1px solid #000}.ph{height:36mm;background:#eee center/cover;margin-bottom:10px}
+.res td,.res th{padding:2px 6px;line-height:1.4}tr,.res tbody,.ph,li,footer{break-inside:avoid}h2,h3,.meta{break-after:avoid}.eqs{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-top:8px}
+.eq{margin:0 0 10px}.eq td{padding:3px 5px;line-height:1.35}.eq thead th{font-size:11px;color:#000;padding:4px 5px}.eq td.q{width:32px}.eq td.pic{width:38px}.eq td.pic img{width:32px;height:24px}
+footer{margin-top:22px;border-top:1px solid #e3e3e3;padding-top:8px;color:#666;font-size:10px}
+.bar{position:sticky;top:0;background:#fff;padding:8px 0;text-align:right}.bar button{font:600 12px Inter,sans-serif;padding:8px 14px;border:1px solid #000;background:#000;color:#fff;border-radius:6px;cursor:pointer}
+@media print{.bar{display:none}body{padding:0}}
+</style></head><body>
+<div class="bar"><button type="button" onclick="print()">Imprimir o guardar PDF</button></div>
+<header><div class="wm">SHIFT<small>Events · Producción audiovisual</small></div><div style="text-align:right"><p class="k">Solicitud de cotización</p><p class="meta">${rfEsc(new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}))}</p></div></header>
+<p class="k">Iluminación y audio</p><h1>${titulo}</h1><p class="meta">${rfEsc(rango)}</p>
+<div class="facts"><div>Eventos<b>${evs.length}</b></div><div>Sedes<b>${new Set(evs.map(e=>e.v).filter(Boolean)).size||'Por confirmar'}</b></div>${q.inv?`<div>Invitados<b>Hasta ${fm.format(q.inv)}, por confirmar</b></div>`:''}</div>
+<div class="cols"><div><h3>Notas de la cotización</h3><ol>
+<li>Los horarios son una <b>base para cotizar y están por confirmar</b>. Confirmar disponibilidad para todas las fechas. Indicar los accesos, la energía y el equipo de la sede que se dieron por supuestos.</li>
+<li>Presentar por separado, en cada evento: <b>equipo, energía y estructura, personal y traslados</b>. Incluir marca, modelo, cantidad y <b>precio unitario por concepto</b>.</li>
+<li>En iluminación pedimos tipo y potencia mínima. El proveedor propone marca y modelo.</li>
+<li>Indicar <b>vigencia de la cotización y condiciones de pago</b>.</li>
+<li>Cotizar en <b>pesos mexicanos</b> e indicar si el importe incluye IVA.</li></ol></div>
+<div><h3>Personal</h3><ul>${crew.map(x=>`<li>${x}</li>`).join('')}</ul><p class="meta">El proveedor indica cuántas personas asisten cada día.</p></div></div>
+<h3>Eventos</h3><table><thead><tr><th>Fecha</th><th>Evento</th><th>Sede</th></tr></thead><tbody>${evs.map(e=>`<tr><td>${rfEsc(rfDia(e.d))}</td><td>${rfEsc(evn(e.n,'es'))}${e.on?'':' (opcional)'}</td><td>${rfEsc(e.v||'Por confirmar')}</td></tr>`).join('')}</tbody></table>
+<footer>SHIFT Events · Producción audiovisual · Produccion@5hift.com.mx · shiftevnts.com</footer>
+<section class="hoja"><h2>Desglose general</h2><p class="meta">Piezas por día. Cuando hay varios eventos el mismo día se muestra el máximo. El detalle está en cada evento.</p>${res}</section>
+<div class="hoja">${evs.map(evento).join('\n')}</div>
+</body></html>`})}
+function rfq(){const q=Q();if(!q.ev.some(e=>e.on||e.opt)){msg('Primero incluye al menos un evento');return}
+  const html=rfqHTML(q),u=URL.createObjectURL(new Blob([html],{type:'text/html'})),w=window.open(u,'_blank');
+  if(!w){const a=document.createElement('a');a.href=u;a.download='SHIFT_RFQ_'+(evn(q.n,'es').normalize('NFD').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').toUpperCase()||'COTIZACION')+'.html';a.click()}
+  setTimeout(()=>URL.revokeObjectURL(u),60000);msg('Solicitud a proveedores lista')}
+ACT.r=rfq;
+
+boot();
+</script></body></html>

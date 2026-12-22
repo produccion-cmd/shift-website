@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SHIFT · See Your Event Before It Happens · Houston Event Production</title>
+<meta name="description" content="SHIFT is a Houston experience design studio. We design your event in 3D before load-in, create the custom content that fills every pixel, and run the show live. Weddings, corporate events, immersive LED."/>
+<link rel="icon" type="image/svg+xml" href="SHIFT-ICON.svg"/>
+<link rel="canonical" href="https://shiftevnts.com/"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="SHIFT"/>
+<meta property="og:url" content="https://shiftevnts.com/"/>
+<meta property="og:title" content="SHIFT · See Your Event Before It Happens"/>
+<meta property="og:description" content="We design your event in 3D before load-in, create the custom content, and run the show live. Weddings, corporate events, immersive LED."/>
+<meta property="og:image" content="https://shiftevnts.com/img/og.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@100..800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "background":                "#121414",
+        "surface":                   "#121414",
+        "surface-dim":               "#121414",
+        "surface-container-lowest":  "#0d0e0f",
+        "surface-container-low":     "#1b1c1c",
+        "surface-container":         "#1f2020",
+        "surface-container-high":    "#292a2a",
+        "surface-container-highest": "#343535",
+        "surface-bright":            "#383939",
+        "surface-variant":           "#343535",
+        "on-surface":                "#e3e2e2",
+        "on-surface-variant":        "#c4c7c8",
+        "on-background":             "#e3e2e2",
+        "outline":                   "#8e9192",
+        "outline-variant":           "#444748",
+        "primary":                   "#ffffff",
+        "on-primary":                "#2f3131",
+        "secondary":                 "#c6c6c6",
+        "accent":                    "#c8a84b",
+        "surface-tint":              "#c6c6c7",
+        "inverse-surface":           "#e3e2e2",
+        "inverse-on-surface":        "#303031",
+      },
+      fontFamily: {
+        "display": ["Sora","sans-serif"],
+        "body":    ["Inter","sans-serif"],
+      },
+      fontSize: {
+        "display-xl":        ["120px", { lineHeight:"110px",  letterSpacing:"-0.04em", fontWeight:"800" }],
+        "headline-lg":       ["72px",  { lineHeight:"72px",   letterSpacing:"-0.02em", fontWeight:"700" }],
+        "headline-lg-m":     ["48px",  { lineHeight:"48px",   letterSpacing:"-0.02em", fontWeight:"700" }],
+        "headline-md":       ["32px",  { lineHeight:"40px",   letterSpacing:"0.05em",  fontWeight:"600" }],
+        "body-lg":           ["20px",  { lineHeight:"32px",   letterSpacing:"-0.01em", fontWeight:"400" }],
+        "body-md":           ["16px",  { lineHeight:"24px",   fontWeight:"400" }],
+        "label-sm":          ["12px",  { lineHeight:"16px",   letterSpacing:"0.1em",   fontWeight:"600" }],
+      },
+      spacing: {
+        "gm":  "4rem",
+        "sg":  "8rem",
+        "gg":  "1.5rem",
+        "cp":  "1.25rem",
+      },
+    }
+  }
+}
+</script>
+<style>
+  @font-face {
+    font-family: 'SHIFTBrand';
+    src: url('fonts/shift-brand.woff2') format('woff2'),
+         url('fonts/shift-brand.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+  }
+  .material-symbols-outlined { font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 24; }
+  .glass-nav { background:rgba(18,20,20,.85); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); }
+  /* Custom cursor */
+  #cur-dot,#cur-ring{position:fixed;pointer-events:none;z-index:9998;border-radius:50%;transition:opacity .3s;}
+  #cur-dot{width:5px;height:5px;background:#fff;transform:translate(-50%,-50%);}
+  #cur-ring{width:36px;height:36px;border:1px solid rgba(255,255,255,.35);transform:translate(-50%,-50%);transition:width .2s,height .2s,border-color .2s;}
+  body:hover #cur-dot,body:hover #cur-ring{opacity:1;}
+  #cur-dot,#cur-ring{opacity:0;}
+  /* hide on mobile */
+  @media(hover:none){#cur-dot,#cur-ring{display:none;}}
+  body{cursor:none;}
+  a,button{cursor:none;}
+  .sr { opacity:0; transform:translateY(24px); transition:opacity .85s cubic-bezier(.22,1,.36,1), transform .85s cubic-bezier(.22,1,.36,1); }
+  .sr.in { opacity:1; transform:none; }
+  #mobile-drawer { display:none; }
+  #mobile-drawer.open { display:flex; }
+  /* Scroll progress bar */
+  #scroll-bar { position:fixed; top:0; left:0; height:1px; background:linear-gradient(to right,#c8a84b,#fff); z-index:9999; width:0%; transition:width .1s linear; }
+  /* Stat counter */
+
+  /* ── ICONIC PASS (2026) ─────────────────────────────────── */
+  /* Film grain — the whole site breathes */
+  #grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:9990;opacity:.045;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grainShift 7s steps(9) infinite}
+  @keyframes grainShift{0%{transform:translate(0,0)}11%{transform:translate(-3%,2%)}22%{transform:translate(2%,-4%)}33%{transform:translate(-4%,-2%)}44%{transform:translate(3%,3%)}55%{transform:translate(-2%,4%)}66%{transform:translate(4%,-3%)}77%{transform:translate(-3%,-4%)}88%{transform:translate(2%,2%)}100%{transform:translate(0,0)}}
+  /* Marquee — signature strip between hero and services */
+  .marquee{overflow:hidden;border-top:1px solid rgba(255,255,255,.09);border-bottom:1px solid rgba(255,255,255,.09);padding:26px 0;position:relative}
+  .marquee-track{display:flex;gap:0;width:max-content;animation:marq 38s linear infinite;will-change:transform}
+  .marquee:hover .marquee-track{animation-play-state:paused}
+  .marquee-chunk{display:flex;align-items:center;white-space:nowrap;font-family:'Sora',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:-.02em;
+    font-size:clamp(44px,6.5vw,84px);line-height:1;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.28)}
+  .marquee-chunk em{font-style:normal;color:#c8a84b;-webkit-text-stroke:0;font-size:.42em;margin:0 30px;transform:translateY(-6px)}
+  @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  /* Hero line reveal — kinetic entrance */
+  .hline{display:block;overflow:hidden}
+  .hline-in{display:inline-block;transform:translateY(115%);animation:hUp 1.05s cubic-bezier(.22,1,.36,1) forwards}
+  .hline:nth-child(1) .hline-in{animation-delay:.12s}
+  .hline:nth-child(2) .hline-in{animation-delay:.26s}
+  .hline:nth-child(3) .hline-in{animation-delay:.40s}
+  @keyframes hUp{to{transform:translateY(0)}}
+  /* Nav link underline sweep */
+  .u-sweep{position:relative}
+  .u-sweep::after{content:'';position:absolute;left:0;bottom:-5px;height:1px;width:100%;background:#c8a84b;transform:scaleX(0);transform-origin:right;transition:transform .38s cubic-bezier(.22,1,.36,1)}
+  .u-sweep:hover::after{transform:scaleX(1);transform-origin:left}
+  /* Service cards — lift + gold edge */
+  #services .group{border:1px solid transparent;padding:22px;margin:-22px;transition:border-color .3s,transform .35s cubic-bezier(.22,1,.36,1),background .3s}
+  #services .group:hover{border-color:rgba(200,168,75,.35);transform:translateY(-5px);background:rgba(255,255,255,.015)}
+  #services .group:hover .material-symbols-outlined{color:#c8a84b}
+  #services .group:hover h3{color:#c8a84b}
+  /* Magnetic buttons */
+  .magnetic{transition:transform .25s cubic-bezier(.22,1,.36,1);will-change:transform}
+  /* Giant footer wordmark */
+  .foot-word{display:block;text-align:center;font-family:'SHIFTBrand','Sora',sans-serif;letter-spacing:.32em;line-height:.9;
+    font-size:clamp(90px,17.5vw,270px);color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.14);user-select:none;pointer-events:none;
+    margin:0 -8px 60px;transform:translateX(.16em)}
+  @media (prefers-reduced-motion: reduce){
+    .marquee-track{animation:none}
+    #grain{animation:none}
+    .hline-in{animation:none;transform:none}
+  }
+</style>
+</head>
+<body class="bg-background text-on-background font-body antialiased overflow-x-hidden selection:bg-primary selection:text-background">
+
+<!-- Custom cursor -->
+<div id="cur-dot"></div>
+<div id="cur-ring"></div>
+
+<!-- Film grain -->
+<div id="grain"></div>
+
+<!-- Scroll Progress -->
+<div id="scroll-bar"></div>
+
+<!-- ═══════════════════════════════ NAV ═══ -->
+<nav id="nav" class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-gm py-5 glass-nav border-b border-outline-variant/30">
+  <a href="#hero" class="flex items-center gap-3">
+    <img src="SHIFT-ICON.svg" alt="" class="h-8 w-auto" style="filter:brightness(0) invert(1);"/>
+    <span class="text-primary text-[26px] leading-none" style="font-family:'SHIFTBrand',sans-serif;letter-spacing:0.5em;">SHIFT</span>
+  </a>
+  <div class="hidden md:flex items-center gap-8">
+    <a href="#services" class="u-sweep font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors duration-200">Services</a>
+    <a href="#process"  class="u-sweep font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors duration-200">Process</a>
+    <a href="#about"    class="u-sweep font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors duration-200">About</a>
+    <a href="#contact"  class="u-sweep font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors duration-200">Contact</a>
+  </div>
+  <a href="#contact" class="magnetic hidden md:inline-flex items-center gap-2 border border-primary text-primary px-6 py-3 font-body text-label-sm uppercase tracking-widest hover:bg-primary hover:text-background transition-all duration-300 rounded-none">
+    Free Concept Render
+    <span class="material-symbols-outlined" style="font-size:16px">arrow_outward</span>
+  </a>
+  <button id="menu-btn" class="md:hidden text-primary p-1" onclick="toggleDrawer()">
+    <span class="material-symbols-outlined">menu</span>
+  </button>
+</nav>
+
+<!-- Mobile Drawer -->
+<div id="mobile-drawer" class="fixed inset-0 z-40 flex-col bg-background border-r border-outline-variant/30 pt-24 px-8 pb-8 gap-6">
+  <button class="absolute top-5 right-6 text-on-surface-variant" onclick="toggleDrawer()">
+    <span class="material-symbols-outlined">close</span>
+  </button>
+  <a href="#services" onclick="toggleDrawer()" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Services</a>
+  <a href="#process"  onclick="toggleDrawer()" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Process</a>
+  <a href="#about"    onclick="toggleDrawer()" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">About</a>
+  <a href="#contact"  onclick="toggleDrawer()" class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Contact</a>
+  <a href="#contact"  onclick="toggleDrawer()" class="mt-4 inline-flex items-center justify-center gap-2 border border-primary text-primary px-6 py-3 font-body text-label-sm uppercase tracking-widest">
+    Free Concept Render <span class="material-symbols-outlined" style="font-size:16px">arrow_outward</span>
+  </a>
+</div>
+
+<!-- ═══════════════════════════════ HERO ═══ -->
+<section id="hero" class="relative min-h-screen flex items-end pt-24 pb-sg overflow-hidden" style="background:#121414">
+  <div class="absolute inset-0 z-0 pointer-events-none">
+    <!-- Rectangle shader canvas -->
+    <canvas id="bg-canvas" class="absolute inset-0 w-full h-full"></canvas>
+    <div class="absolute bottom-0 left-0 w-full h-48 bg-gradient-to-t from-background to-transparent"></div>
+  </div>
+  <div class="relative z-10 px-gm w-full max-w-7xl mx-auto">
+    <p class="sr font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-8">Houston, TX · Available Nationwide</p>
+    <h1 id="hero-title" class="font-display font-extrabold text-display-xl text-primary uppercase tracking-tighter mb-6" style="font-size:clamp(56px,10vw,120px);line-height:.95;font-weight:800">
+      <span class="hline"><span class="hline-in">SEE YOUR EVENT</span></span><span class="hline"><span class="hline-in text-on-surface-variant">BEFORE IT</span></span><span class="hline"><span class="hline-in">HAPPENS.</span></span>
+    </h1>
+    <p class="sr font-body text-body-lg text-on-surface-variant max-w-xl mb-12" style="transition-delay:120ms">
+      Then watch it come alive. SHIFT designs your show in 3D before load-in, creates the custom content that fills every pixel, and runs it live. Weddings, corporate events, and immersive experiences in Houston.
+    </p>
+    <div class="sr flex flex-wrap items-center gap-4 font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-16" style="transition-delay:180ms">
+      <span>Experience Design</span><span class="w-1 h-1 bg-on-surface-variant rounded-full"></span>
+      <span>3D Previsualization</span><span class="w-1 h-1 bg-on-surface-variant rounded-full"></span>
+      <span>Custom LED Content</span><span class="w-1 h-1 bg-on-surface-variant rounded-full"></span>
+      <span>Immersive Installations</span><span class="w-1 h-1 bg-on-surface-variant rounded-full"></span>
+      <span>Show Operation</span>
+    </div>
+    <div class="sr flex flex-wrap items-center gap-6" style="transition-delay:220ms">
+      <a href="#contact" class="inline-flex items-center gap-2 border border-primary bg-primary text-background px-8 py-4 font-body text-label-sm uppercase tracking-widest hover:bg-transparent hover:text-primary transition-all duration-300 rounded-none">
+        Get Your Free Concept Render <span class="material-symbols-outlined" style="font-size:16px">arrow_outward</span>
+      </a>
+      <a href="#services" class="inline-flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-primary hover:text-surface-tint transition-colors">
+        See What We Do <span class="material-symbols-outlined">arrow_downward</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ MARQUEE ═══ -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span class="marquee-chunk">Experience Design<em>✦</em>3D Previsualization<em>✦</em>Custom LED Content<em>✦</em>LED Architecture<em>✦</em>Projection Mapping<em>✦</em>Show Operation<em>✦</em></span>
+    <span class="marquee-chunk">Experience Design<em>✦</em>3D Previsualization<em>✦</em>Custom LED Content<em>✦</em>LED Architecture<em>✦</em>Projection Mapping<em>✦</em>Show Operation<em>✦</em></span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SERVICES ═══ -->
+<section id="services" class="px-gm py-sg border-t border-outline-variant/30">
+  <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
+    <h2 class="sr font-display font-bold text-headline-lg md:text-headline-lg text-primary uppercase tracking-tighter" style="font-size:clamp(40px,6vw,72px);line-height:1">Services</h2>
+    <div class="flex-grow border-t border-outline-variant/30 mx-8 mb-2 hidden md:block"></div>
+    <p class="sr font-body text-body-md text-on-surface-variant max-w-xs text-right" style="transition-delay:80ms">
+      You bring the vision. We design it, build it, and run it.
+    </p>
+  </div>
+
+  <!-- Row 1 — 4 cols -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gg border-t border-outline-variant/30 pt-12 mb-12">
+    <!-- S1 -->
+    <div class="sr flex flex-col gap-5 group">
+      <div class="w-10 h-10 border border-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary" style="font-size:20px">view_in_ar</span>
+      </div>
+      <h3 class="font-display font-semibold text-label-sm uppercase tracking-widest text-primary">3D Previsualization</h3>
+      <p class="font-body text-body-md text-on-surface-variant flex-grow">See your event in your actual venue before you commit. Drafted plots and 3D renders replace guesswork, so what you approve is exactly what your guests walk into.</p>
+      <a href="#contact" class="inline-flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">
+        Get a Quote <span class="material-symbols-outlined" style="font-size:14px">arrow_right_alt</span>
+      </a>
+    </div>
+    <!-- S2 -->
+    <div class="sr flex flex-col gap-5 group" style="transition-delay:40ms">
+      <div class="w-10 h-10 border border-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary" style="font-size:20px">celebration</span>
+      </div>
+      <h3 class="font-display font-semibold text-label-sm uppercase tracking-widest text-primary">Wedding + Social Production</h3>
+      <p class="font-body text-body-md text-on-surface-variant flex-grow">South Asian and multicultural weddings treated as what they are: multi-day shows. Sangeet visuals cued per song, LED walls, lighting, and an operator who runs it live while you celebrate.</p>
+      <a href="#contact" class="inline-flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">
+        Get a Quote <span class="material-symbols-outlined" style="font-size:14px">arrow_right_alt</span>
+      </a>
+    </div>
+    <!-- S3 -->
+    <div class="sr flex flex-col gap-5 group" style="transition-delay:80ms">
+      <div class="w-10 h-10 border border-primary flex items-center justify-center">
+        <svg width="20" height="20" fill="none" stroke="white" stroke-width="1.2" viewBox="0 0 24 24"><polygon points="12,2 22,22 2,22"/></svg>
+      </div>
+      <h3 class="font-display font-semibold text-label-sm uppercase tracking-widest text-primary">Projection Mapping</h3>
+      <p class="font-body text-body-md text-on-surface-variant flex-grow">Custom content mapped onto architecture, stages, and objects. The moment guests pull out their phones without being asked.</p>
+      <a href="#contact" class="inline-flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">
+        Get a Quote <span class="material-symbols-outlined" style="font-size:14px">arrow_right_alt</span>
+      </a>
+    </div>
+    <!-- S4 -->
+    <div class="sr flex flex-col gap-5 group" style="transition-delay:120ms">
+      <div class="w-10 h-10 border border-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary" style="font-size:20px">grid_view</span>
+      </div>
+      <h3 class="font-display font-semibold text-label-sm uppercase tracking-widest text-primary">Immersive LED Installations</h3>
+      <p class="font-body text-body-md text-on-surface-variant flex-grow">100 pixel tubes as tunnel entrances, ceiling grids, and stage backdrops, synced to the music. A signature experience nobody else in Houston builds.</p>
+      <a href="#contact" class="inline-flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">
+        Get a Quote <span class="material-symbols-outlined" style="font-size:14px">arrow_right_alt</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Row 2 — 3 cols -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gg border-t border-outline-variant/30 pt-12">
+    <!-- S5 -->
+    <div class="sr flex flex-col gap-5 group">
+      <div class="w-10 h-10 border border-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary" style="font-size:20px">light_mode</span>
+      </div>
+      <h3 class="font-display font-semibold text-label-sm uppercase tracking-widest text-primary">Lighting Design</h3>
+      <p class="font-body text-body-md text-on-surface-variant flex-grow">Theatrical and atmospheric lighting, from intimate uplighting to full moving-head rigs, designed on the same plot as everything else so the room reads as one picture.</p>
+      <a href="#contact" class="inline-flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">
+        Get a Quote <span class="material-symbols-outlined" style="font-size:14px">arrow_right_alt</span>
+      </a>
+    </div>
+    <!-- S6 -->
+    <div class="sr flex flex-col gap-5 group" style="transition-delay:60ms">
+      <div class="w-10 h-10 border border-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary" style="font-size:20px">movie</span>
+      </div>
+      <h3 class="font-display font-semibold text-label-sm uppercase tracking-widest text-primary">Custom LED Content</h3>
+      <p class="font-body text-body-md text-on-surface-variant flex-grow">Animated monograms, story films, and show visuals built for your screens and your moment. Not templates. Content designed frame by frame for your event.</p>
+      <a href="#contact" class="inline-flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">
+        Get a Quote <span class="material-symbols-outlined" style="font-size:14px">arrow_right_alt</span>
+      </a>
+    </div>
+    <!-- S7 -->
+    <div class="sr flex flex-col gap-5 group" style="transition-delay:120ms">
+      <div class="w-10 h-10 border border-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary" style="font-size:20px">restaurant</span>
+      </div>
+      <h3 class="font-display font-semibold text-label-sm uppercase tracking-widest text-primary">Venue / Restaurant Install</h3>
+      <p class="font-body text-body-md text-on-surface-variant flex-grow">Permanent AV and lighting infrastructure for restaurants, lounges, and event spaces. Designed once, engineered properly, beautiful every night.</p>
+      <a href="#contact" class="inline-flex items-center gap-2 font-body text-label-sm uppercase tracking-widest text-on-surface-variant group-hover:text-primary transition-colors">
+        Get a Quote <span class="material-symbols-outlined" style="font-size:14px">arrow_right_alt</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ PROCESS ═══ -->
+<section id="process" class="px-gm py-sg border-t border-outline-variant/30 bg-surface-container-lowest">
+  <h2 class="sr font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-12">Our Process</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gg divide-y sm:divide-y-0 sm:divide-x divide-outline-variant/30">
+    <div class="sr pb-10 sm:pb-0 sm:pr-8 flex flex-col gap-4">
+      <span class="font-display font-light text-accent mb-2" style="font-size:48px;line-height:1">01</span>
+      <h4 class="font-body text-label-sm uppercase tracking-wider text-primary">Tell Us the Vision</h4>
+      <p class="font-body text-body-md text-on-surface-variant">A short call about your venue, your date, and what you want people to feel. That is all we need to start designing.</p>
+    </div>
+    <div class="sr py-10 sm:py-0 sm:px-8 flex flex-col gap-4" style="transition-delay:60ms">
+      <span class="font-display font-light text-accent mb-2" style="font-size:48px;line-height:1">02</span>
+      <h4 class="font-body text-label-sm uppercase tracking-wider text-primary">See It Before You Sign</h4>
+      <p class="font-body text-body-md text-on-surface-variant">You get a 3D render of your event in your actual venue, plus drafted plots and a fixed-price proposal. We refine until it is exactly right.</p>
+    </div>
+    <div class="sr py-10 sm:py-0 sm:px-8 flex flex-col gap-4" style="transition-delay:120ms">
+      <span class="font-display font-light text-accent mb-2" style="font-size:48px;line-height:1">03</span>
+      <h4 class="font-body text-label-sm uppercase tracking-wider text-primary">We Build It</h4>
+      <p class="font-body text-body-md text-on-surface-variant">Load-in, rigging, systems, and content, tested end to end before a single guest arrives. The person who drew the plan is the person on site.</p>
+    </div>
+    <div class="sr pt-10 sm:pt-0 sm:pl-8 flex flex-col gap-4" style="transition-delay:180ms">
+      <span class="font-display font-light text-accent mb-2" style="font-size:48px;line-height:1">04</span>
+      <h4 class="font-body text-label-sm uppercase tracking-wider text-primary">You Host. We Run the Show.</h4>
+      <p class="font-body text-body-md text-on-surface-variant">Visuals cued live, lighting on time, nothing left to chance. You are with your guests, not managing vendors.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ ABOUT ═══ -->
+<section id="about" class="px-gm py-sg border-t border-outline-variant/30">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gg items-start">
+    <div class="lg:col-span-5">
+      <p class="sr font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-6">About SHIFT</p>
+      <h2 class="sr font-display font-bold text-primary uppercase tracking-tighter mb-0" style="font-size:clamp(48px,7vw,96px);line-height:.92;transition-delay:60ms">
+        SHIFT<span class="text-on-surface-variant">.</span>
+      </h2>
+    </div>
+    <div class="lg:col-span-7 lg:pt-6 flex flex-col gap-8">
+      <p class="sr font-body text-body-lg text-on-surface-variant" style="transition-delay:80ms">
+        Your event deserves to be designed, not assembled. SHIFT is a Houston experience design studio for planners, couples, and brands who need the room to look extraordinary and want one team accountable for it. AV companies quote gear lists you cannot picture. We sell the finished experience: you see it in 3D first, then we build it and run it.
+      </p>
+      <p class="sr font-body text-body-lg text-primary font-semibold" style="transition-delay:120ms">
+        The person who designs your show is the person who runs it. Zero handoffs.
+      </p>
+      <div class="sr border border-outline-variant/30 p-8 flex flex-col gap-6" style="transition-delay:160ms">
+        <p class="font-body text-body-md text-on-surface-variant leading-relaxed">
+          Led by a technical director whose recent work spans the FIFA Fan Festival Houston, Fortune 500 hotel programs, and multi-day luxury weddings across Texas and Mexico. Every project starts with drafted plots, 3D renders, and a private proposal link. No gear-list PDFs. No guesswork.
+        </p>
+        <div class="flex items-center gap-4">
+          <div class="w-8 h-px bg-outline-variant"></div>
+          <span class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant">SHIFT · Est. 2017</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ CONTACT ═══ -->
+<section id="contact" class="px-gm py-sg border-t border-outline-variant/30">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gg">
+
+    <!-- Left: Form -->
+    <div class="lg:col-span-7 lg:pr-12">
+      <p class="sr font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-4">Free Concept Render · No Commitment</p>
+      <h2 class="sr font-display font-bold text-primary uppercase tracking-tighter mb-12" style="font-size:clamp(40px,5vw,72px);line-height:.95;transition-delay:60ms">
+        LET'S BUILD<br/><span class="text-on-surface-variant">SOMETHING<br/>REAL.</span>
+      </h2>
+      <form class="space-y-10" onsubmit="handleSubmit(event)">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div>
+            <label class="block font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-2">Name</label>
+            <input type="text" placeholder="Full name" required
+              class="w-full bg-transparent border-0 border-b border-surface-variant focus:border-primary focus:ring-0 px-0 py-3 text-primary font-body placeholder:text-surface-variant transition-colors rounded-none"/>
+          </div>
+          <div>
+            <label class="block font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-2">Email</label>
+            <input type="email" placeholder="your@email.com" required
+              class="w-full bg-transparent border-0 border-b border-surface-variant focus:border-primary focus:ring-0 px-0 py-3 text-primary font-body placeholder:text-surface-variant transition-colors rounded-none"/>
+          </div>
+        </div>
+        <div>
+          <label class="block font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-2">Project Type</label>
+          <div class="relative">
+            <select required
+              class="w-full bg-transparent border-0 border-b border-surface-variant focus:border-primary focus:ring-0 px-0 py-3 text-primary font-body appearance-none transition-colors rounded-none">
+              <option value="" disabled selected class="bg-background">Select a service</option>
+              <option value="render" class="bg-background">Free Concept Render</option>
+              <option value="wedding" class="bg-background">Wedding + Social Production</option>
+              <option value="previz" class="bg-background">3D Previsualization + Technical Design</option>
+              <option value="content" class="bg-background">Custom LED Content</option>
+              <option value="led" class="bg-background">Immersive LED Installation</option>
+              <option value="projection" class="bg-background">Projection Mapping</option>
+              <option value="lighting" class="bg-background">Lighting Design</option>
+              <option value="venue" class="bg-background">Venue / Restaurant Install</option>
+              <option value="full" class="bg-background">Full Production Package</option>
+            </select>
+            <span class="material-symbols-outlined absolute right-0 bottom-3 text-surface-variant pointer-events-none">expand_more</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div>
+            <label class="block font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-2">Event Date</label>
+            <input type="text" placeholder="Month / Year or TBD"
+              class="w-full bg-transparent border-0 border-b border-surface-variant focus:border-primary focus:ring-0 px-0 py-3 text-primary font-body placeholder:text-surface-variant transition-colors rounded-none"/>
+          </div>
+          <div>
+            <label class="block font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-2">Venue</label>
+            <input type="text" placeholder="Venue name or 'still deciding'"
+              class="w-full bg-transparent border-0 border-b border-surface-variant focus:border-primary focus:ring-0 px-0 py-3 text-primary font-body placeholder:text-surface-variant transition-colors rounded-none"/>
+          </div>
+        </div>
+        <div>
+          <label class="block font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-2">Tell Us About Your Event</label>
+          <textarea rows="4" placeholder="Venue, guest count, vision, budget range..."
+            class="w-full bg-transparent border-0 border-b border-surface-variant focus:border-primary focus:ring-0 px-0 py-3 text-primary font-body placeholder:text-surface-variant transition-colors rounded-none resize-none"></textarea>
+        </div>
+        <div class="pt-2">
+          <button type="submit"
+            class="inline-flex items-center gap-2 border border-primary text-primary px-8 py-4 font-body text-label-sm uppercase tracking-widest hover:bg-primary hover:text-background transition-all duration-300 rounded-none">
+            Send Message
+            <span class="material-symbols-outlined" style="font-size:16px">arrow_outward</span>
+          </button>
+          <p class="mt-4 font-body text-body-md text-on-surface-variant text-sm" id="form-msg" role="status"></p>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right: Info Sidebar -->
+    <div class="lg:col-span-5 mt-16 lg:mt-0">
+      <div class="border border-outline-variant/30 bg-surface-container-lowest p-8 md:p-10 flex flex-col gap-10">
+        <div>
+          <h3 class="font-body text-label-sm uppercase tracking-widest text-primary mb-3">The Free Concept Render</h3>
+          <p class="font-body text-body-md text-on-surface-variant">Send us your venue and your date. We send back one concept render of what your event could look like. Free, no commitment. No other production company in Houston can show you your event before you book it.</p>
+        </div>
+        <div class="border-t border-outline-variant/30 pt-8">
+          <h3 class="font-body text-label-sm uppercase tracking-widest text-primary mb-3">Get in Touch</h3>
+          <p class="font-body text-body-md text-on-surface-variant">We respond within 24 hours. For urgent inquiries, message us on WhatsApp.</p>
+        </div>
+        <div class="space-y-6 border-t border-outline-variant/30 pt-8">
+          <div class="flex items-start gap-4">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:20px">mail</span>
+            <div>
+              <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Email</p>
+              <a href="mailto:Produccion@5hift.com.mx" style="overflow-wrap:anywhere" class="font-body text-body-md text-primary hover:text-surface-tint transition-colors">Produccion@5hift.com.mx</a>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:20px">chat</span>
+            <div>
+              <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">WhatsApp</p>
+              <a href="https://wa.me/13463327077" target="_blank" rel="noopener" class="font-body text-body-md text-primary hover:text-surface-tint transition-colors">+1 (346) 332-7077</a>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:20px">location_on</span>
+            <div>
+              <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Location</p>
+              <p class="font-body text-body-md text-primary">Houston, TX<br/><span class="text-on-surface-variant">Available Nationwide</span></p>
+            </div>
+          </div>
+          <div class="flex items-start gap-4">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:20px">star</span>
+            <div>
+              <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-1">Specialty</p>
+              <p class="font-body text-body-md text-primary">South Asian + Multicultural Weddings, Corporate Events, Venue Installs</p>
+            </div>
+          </div>
+        </div>
+        <div class="border-t border-outline-variant/30 pt-8">
+          <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant mb-4">What happens next?</p>
+          <div class="flex flex-col gap-6">
+            <div class="flex items-start gap-4">
+              <div class="w-7 h-7 rounded-full border border-outline-variant/60 flex items-center justify-center flex-none">
+                <span class="font-body text-label-sm text-primary">1</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant">Tell us the vision. Two minutes, the form above is enough.</p>
+            </div>
+            <div class="flex items-start gap-4">
+              <div class="w-7 h-7 rounded-full border border-outline-variant/60 flex items-center justify-center flex-none">
+                <span class="font-body text-label-sm text-primary">2</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant">You get your concept render and a discovery call.</p>
+            </div>
+            <div class="flex items-start gap-4">
+              <div class="w-7 h-7 rounded-full border border-outline-variant/60 flex items-center justify-center flex-none">
+                <span class="font-body text-label-sm text-primary">3</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant">You receive a private proposal link — scope, timeline, fixed price.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ FOOTER ═══ -->
+<footer class="w-full py-sg px-gm border-t border-outline-variant/20 bg-background overflow-hidden">
+  <span class="foot-word sr">SHIFT</span>
+  <div class="flex flex-col md:flex-row justify-between items-start gap-gg mb-16">
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center gap-3">
+        <img src="SHIFT-ICON.svg" alt="" class="h-8 w-auto" style="filter:brightness(0) invert(1);"/>
+        <span class="text-primary text-[26px] leading-none" style="font-family:'SHIFTBrand',sans-serif;letter-spacing:0.5em;">SHIFT</span>
+      </div>
+      <p class="font-body text-body-md text-on-surface-variant max-w-xs">See your event before it happens. Houston's experience design studio for weddings, corporate events, and immersive installations.</p>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-16">
+      <div class="flex flex-col gap-3">
+        <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant">Services</p>
+        <a href="#services" class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">3D Previsualization</a>
+        <a href="#services" class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">Wedding + Social Production</a>
+        <a href="#services" class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">Custom LED Content</a>
+        <a href="#services" class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">Immersive LED Installations</a>
+      </div>
+      <div class="flex flex-col gap-3">
+        <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant">Links</p>
+        <a href="#process"  class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">Our Process</a>
+        <a href="#about"    class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">About SHIFT</a>
+        <a href="#contact"  class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">Contact</a>
+      </div>
+      <div class="flex flex-col gap-3">
+        <p class="font-body text-label-sm uppercase tracking-widest text-on-surface-variant">Contact</p>
+        <a href="mailto:Produccion@5hift.com.mx" class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">Email Us</a>
+        <a href="https://wa.me/13463327077" target="_blank" rel="noopener" class="font-body text-body-md text-on-surface-variant hover:text-primary transition-colors">WhatsApp</a>
+        <span class="font-body text-body-md text-on-surface-variant">Houston, TX</span>
+        <span class="font-body text-body-md text-on-surface-variant">Nationwide</span>
+      </div>
+    </div>
+  </div>
+  <div class="border-t border-outline-variant/20 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+    <p class="font-body text-body-md text-on-surface-variant">© 2026 SHIFT. All rights reserved.</p>
+    <p class="font-body text-body-md text-on-surface-variant">Engineering the invisible.</p>
+  </div>
+</footer>
+
+<script>
+// ── RECTANGLE FIELD ANIMATION ────────────────────────────────
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const COLS = 52, ROWS = 30;
+  const RECT_W_FRAC = 0.58;   // fraction of cell width
+  const RECT_H = 1.5;          // px thickness
+  const BASE_OPA = 0.042;
+  const PEAK_OPA = 0.28;
+  const RADIUS = 260;          // mouse influence radius px
+  const SPRING = 0.22;
+  const DAMP   = 0.68;
+  const IDLE_AMP = 0.035;      // idle micro-oscillation (radians)
+  const IDLE_SPD = 0.28;
+
+  let W, H, rects = [];
+  let mx = -9999, my = -9999;  // smoothed
+  let tx = -9999, ty = -9999;  // raw target
+  let t0 = performance.now();
+
+  function build() {
+    W = canvas.width  = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+    const cw = W / COLS, ch = H / ROWS;
+    rects = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        rects.push({
+          x: (c + 0.5) * cw,
+          y: (r + 0.5) * ch,
+          w: cw * RECT_W_FRAC,
+          ang: 0, vel: 0,
+          phase: (c * 0.31 + r * 0.47)  // unique idle phase
+        });
+      }
+    }
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    const t = (performance.now() - t0) * 0.001;
+
+    // Smooth mouse (lerp)
+    mx += (tx - mx) * 0.09;
+    my += (ty - my) * 0.09;
+
+    W = canvas.width  = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = 0; i < rects.length; i++) {
+      const rec = rects[i];
+      const dx = rec.x - mx, dy = rec.y - my;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const inf = Math.max(0, 1 - dist / RADIUS);
+      const falloff = inf * inf * inf;  // cubic for sharp focus
+
+      // Target: point long axis TOWARD mouse (compass needle)
+      let target;
+      if (falloff > 0.005) {
+        target = Math.atan2(dy, dx);
+      } else {
+        // Idle: organic flow field — the whole grid drifts like wind
+        // moving across it, no two regions ever in sync.
+        target = (Math.sin(rec.x * 0.0021 + t * 0.22)
+                + Math.cos(rec.y * 0.0027 - t * 0.17)
+                + Math.sin((rec.x + rec.y) * 0.0011 + t * 0.09)) * 0.55
+                + Math.sin(t * IDLE_SPD + rec.phase) * IDLE_AMP;
+      }
+
+      // Spring toward target (handle angle wrap)
+      let diff = target - rec.ang;
+      // Wrap to [-PI, PI] so spring takes shortest path
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      rec.vel += diff * SPRING * (falloff > 0.005 ? 1.0 : 0.22);
+      rec.vel *= DAMP;
+      rec.ang += rec.vel;
+
+      // Luminance: slow waves of light travel across the field,
+      // and everything brightens toward the cursor.
+      const wave = 0.5 + 0.5 * Math.sin(rec.x * 0.0013 - t * 0.45 + rec.y * 0.0008);
+      const opa = BASE_OPA + wave * 0.055 + falloff * (PEAK_OPA - BASE_OPA);
+
+      ctx.save();
+      ctx.translate(rec.x, rec.y);
+      ctx.rotate(rec.ang);
+      // Near the cursor the needles warm toward brand gold; elsewhere pure white
+      ctx.fillStyle = falloff > 0.02
+        ? `rgba(255,${(255 - 35 * falloff) | 0},${(255 - 95 * falloff) | 0},${opa.toFixed(4)})`
+        : `rgba(255,255,255,${opa.toFixed(4)})`;
+      ctx.fillRect(-rec.w * 0.5, -RECT_H * 0.5, rec.w, RECT_H);
+      ctx.restore();
+    }
+  }
+
+  document.addEventListener('mousemove', e => { tx = e.clientX; ty = e.clientY; });
+  document.addEventListener('mouseleave', () => { tx = -9999; ty = -9999; });
+  window.addEventListener('resize', build, { passive: true });
+  build();
+  loop();
+})();
+
+// ── CUSTOM CURSOR ────────────────────────────────────────────
+(function() {
+  const inIframe = (function(){ try{ return window.self !== window.top; }catch(e){ return true; }})();
+  const dot  = document.getElementById('cur-dot');
+  const ring = document.getElementById('cur-ring');
+  if (inIframe || !dot || !ring) return;
+
+  let rx = 0, ry = 0;  // ring smoothed position
+  let mx = 0, my = 0;  // raw mouse
+  let visible = false;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    if (!visible) { dot.style.opacity = '1'; ring.style.opacity = '1'; visible = true; }
+    dot.style.left = mx + 'px';
+    dot.style.top  = my + 'px';
+  });
+
+  document.addEventListener('mouseleave', () => {
+    visible = false;
+    dot.style.opacity = '0'; ring.style.opacity = '0';
+  });
+
+  // Hover state — grow ring over links/buttons
+  document.querySelectorAll('a,button').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      ring.style.width = '56px'; ring.style.height = '56px';
+      ring.style.borderColor = 'rgba(255,255,255,.6)';
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.style.width = '36px'; ring.style.height = '36px';
+      ring.style.borderColor = 'rgba(255,255,255,.35)';
+    });
+  });
+
+  // Lag ring with RAF
+  (function lagRing() {
+    requestAnimationFrame(lagRing);
+    rx += (mx - rx) * 0.11;
+    ry += (my - ry) * 0.11;
+    ring.style.left = rx + 'px';
+    ring.style.top  = ry + 'px';
+  })();
+})();
+
+// ── MAGNETIC BUTTONS ─────────────────────────────────────────
+(function() {
+  if (window.matchMedia('(hover: none)').matches) return;
+  document.querySelectorAll('.magnetic').forEach(el => {
+    el.addEventListener('mousemove', e => {
+      const r = el.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      el.style.transform = `translate(${dx * 0.22}px, ${dy * 0.3}px)`;
+    });
+    el.addEventListener('mouseleave', () => { el.style.transform = 'translate(0,0)'; });
+  });
+})();
+
+// ── KINETIC HERO TYPE ────────────────────────────────────────
+// Variable Sora: the headline's weight relaxes as you scroll away —
+// scroll-driven typography without a single library.
+(function() {
+  const t = document.getElementById('hero-title');
+  if (!t || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let ticking = false;
+  function apply() {
+    ticking = false;
+    const y = Math.min(window.scrollY, 560);
+    const w = Math.round(800 - (y / 560) * 300);   // 800 → 500
+    t.style.fontWeight = w;
+  }
+  window.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(apply); }
+  }, { passive: true });
+})();
+
+// ── MOBILE DRAWER ────────────────────────────────────────────
+function toggleDrawer() {
+  document.getElementById('mobile-drawer').classList.toggle('open');
+}
+
+// ── SCROLL PROGRESS ──────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const s = document.documentElement;
+  const pct = (s.scrollTop / (s.scrollHeight - s.clientHeight)) * 100;
+  document.getElementById('scroll-bar').style.width = pct + '%';
+}, { passive: true });
+
+// ── SCROLL REVEAL ────────────────────────────────────────────
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); observer.unobserve(e.target); }});
+}, { threshold: 0.08 });
+document.querySelectorAll('.sr').forEach(el => observer.observe(el));
+
+// ── CONTACT FORM ─────────────────────────────────────────────
+function handleSubmit(e) {
+  e.preventDefault();
+  const f = e.target, texts = f.querySelectorAll('input[type=text]');
+  const name = texts[0].value.trim(), select = f.querySelector('select');
+  const text = `Name: ${name}\nEmail: ${f.querySelector('input[type=email]').value}\nService: ${select.options[select.selectedIndex].text}\nEvent Date: ${texts[1].value}\nVenue: ${texts[2].value}\n\n${f.querySelector('textarea').value}`;
+  window.location.href = `mailto:Produccion@5hift.com.mx?subject=${encodeURIComponent('SHIFT Project Inquiry - ' + name)}&body=${encodeURIComponent(text)}`;
+  // Many people have no email app set up, so the message can also be copied.
+  const copy = document.createElement('button');
+  copy.type = 'button'; copy.textContent = 'Copy my message'; copy.className = 'underline text-primary';
+  copy.onclick = () => navigator.clipboard.writeText(text).then(() => { copy.textContent = 'Copied'; }, () => { copy.textContent = 'Could not copy. Please write to us directly.'; });
+  document.getElementById('form-msg').replaceChildren('Your email app should open with the message ready to send. If it does not open, write to Produccion@5hift.com.mx or WhatsApp +1 (346) 332-7077. ', copy);
+}
+</script>
+</body>
+</html>
